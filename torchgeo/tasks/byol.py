@@ -10,6 +10,7 @@ from typing import Any
 import timm
 import torch
 import torch.nn.functional as F
+from einops import rearrange
 from kornia import augmentation as K
 from torch import Tensor, nn
 from torchvision.models._api import WeightsEnum
@@ -389,6 +390,8 @@ class BYOL(BaseTask):
             AssertionError: If channel dimensions are incorrect.
         """
         x = batch['image']
+        if x.ndim == 5:
+            x = rearrange(x, 'b t c h w -> b (t c) h w')
         batch_size = x.shape[0]
 
         in_channels = self.hparams['in_channels']
