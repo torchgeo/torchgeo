@@ -374,16 +374,24 @@ class MoCo(BaseTask):
         """
         x = batch['image']
         batch_size = x.shape[0]
+        in_channels: int = self.hparams['in_channels']
 
         if x.ndim == 5:  # (B, T, C, H, W)
             t = x.shape[1]
             if t < 2:
-                raise ValueError(
-                    'Need at least 2 timesteps to sample two distinct indices.'
-                )
-            idx = torch.randperm(t)[:2]
+                idx = torch.zeros(2, dtype=torch.long)
+            else:
+                idx = torch.randperm(t)[:2]
             x1 = x[:, idx[0]]
             x2 = x[:, idx[1]]
+        elif x.ndim == 4 and x.shape[1] > in_channels:  # (B, T*C, H, W)
+            t = x.shape[1] // in_channels
+            if t < 2:
+                idx = torch.zeros(2, dtype=torch.long)
+            else:
+                idx = torch.randperm(t)[:2]
+            x1 = x[:, idx[0] * in_channels : (idx[0] + 1) * in_channels]
+            x2 = x[:, idx[1] * in_channels : (idx[1] + 1) * in_channels]
         else:  # (B, C, H, W)
             x1 = x
             x2 = x
