@@ -229,8 +229,6 @@ class ChangeDetection(ClassificationMixin, BaseTask):
 
         if self.hparams['task'] == 'binary':
             y_hat = rearrange(y_hat, 'b () h w -> b h w')
-
-        if self.hparams['loss'] == 'bce':
             y = y.float()
 
         # Compute the loss
