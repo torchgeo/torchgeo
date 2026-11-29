@@ -138,7 +138,7 @@ _ssl4eo_s12_transforms_s2_stats = nn.Sequential(
         std=[4 * s for s in _std_s2],
         inplace=True,
     ),
-    T.Lambda(nn.Hardtanh(0, 1))
+    T.Lambda(nn.Hardtanh(0, 1)),
 )
 
 # Normalization only available for RGB dataset, defined here:
