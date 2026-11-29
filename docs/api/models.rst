@@ -28,6 +28,7 @@ Model Architectures
    models/panopticon
    models/resnet
    models/scale-mae
+   models/seq2seq
    models/swin-transformer
    models/u-net
    models/vision-transformer
