@@ -127,10 +127,18 @@ _std_s2 = [
     1340.0,
     1142.9,
 ]
+
+# SoftCon scales each band to [0, 1] over mean ± 2 std and clips:
+# https://github.com/zhu-xlab/softcon/blob/b687e46cd25750a852e13d5e029e331feb231639/README.md#data-normalization
 _ssl4eo_s12_transforms_s2_stats = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
-    T.Normalize(mean=_mean_s2, std=_std_s2, inplace=True),
+    T.Normalize(
+        mean=[m - 2 * s for m, s in zip(_mean_s2, _std_s2)],
+        std=[4 * s for s in _std_s2],
+        inplace=True,
+    ),
+    nn.Hardtanh(0.0, 1.0),
 )
 
 # Normalization only available for RGB dataset, defined here:
