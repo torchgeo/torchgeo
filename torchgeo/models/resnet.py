@@ -153,7 +153,7 @@ _seco_transforms = nn.Sequential(
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/pretraining/pretrain_seco_3heads.py#L140
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/downstream_tasks/test_modules/secoeco_test_module.py#L28
 _seco_eco_transforms = nn.Sequential(
-    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[10000.0], inplace=True)
+    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[255.0], inplace=True)
 )
 
 
