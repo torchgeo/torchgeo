@@ -3,7 +3,6 @@
 
 """Pre-trained ResNet models."""
 
-from functools import partial
 from typing import Any
 
 import numpy as np
@@ -139,7 +138,7 @@ _ssl4eo_s12_transforms_s2_stats = nn.Sequential(
         std=[4 * s for s in _std_s2],
         inplace=True,
     ),
-    T.Lambda(partial(torch.clamp, min=0.0, max=1.0))
+    T.Lambda(nn.Hardtanh(0, 1))
 )
 
 # Normalization only available for RGB dataset, defined here:
