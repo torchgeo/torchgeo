@@ -41,6 +41,7 @@ from .nasa_marine_debris import NASAMarineDebrisDataModule
 from .oscd import OSCD100DataModule, OSCDDataModule
 from .pastis import PASTIS100DataModule, PASTISDataModule
 from .patternnet import PatternNetDataModule
+from .planteur import PLANTEURDataModule
 from .potsdam import Potsdam2DDataModule
 from .quakeset import QuakeSetDataModule
 from .reforestree import ReforesTreeDataModule
@@ -116,6 +117,7 @@ __all__ = (
     'OSCDDataModule',
     'PASTIS100DataModule',
     'PASTISDataModule',
+    'PLANTEURDataModule',
     'PatternNetDataModule',
     'Potsdam2DDataModule',
     'QuakeSetDataModule',
