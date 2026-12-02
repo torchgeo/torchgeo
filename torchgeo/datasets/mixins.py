@@ -29,10 +29,10 @@ class PlottingMixin:
     rgb_bands: tuple[str, ...] = ()
 
     #: Names of bands in the dataset
-    bands: tuple[str, ...] = ()
+    bands: Sequence[str] = ()
 
     #: Names of classes in the dataset
-    classes: Sequence[object] | None = None
+    classes: Sequence[object] = ()
 
     #: Color map for the dataset
     cmap: str | Colormap | None = None
