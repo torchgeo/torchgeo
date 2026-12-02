@@ -6,14 +6,11 @@
 from collections.abc import Sequence
 from typing import Any
 
-import einops
 import torch
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from torch import Tensor
 from torchmetrics import Metric
-
-from .utils import latitude_weights
 
 
 class MeanError(Metric):
@@ -48,23 +45,24 @@ class MeanError(Metric):
     higher_is_better = None
     full_state_update = False
 
+    weights: Tensor
     se: Tensor
     total: Tensor
 
     def __init__(
-        self, latitude: Tensor, num_outputs: tuple[int, ...], **kwargs: Any
+        self, num_outputs: tuple[int, ...], weights: Tensor | None = None, **kwargs: Any
     ) -> None:
         r"""Initialize a new MeanError instance.
 
         Args:
-            latitude: Latitude of :math:`f` and :math:`o` in degrees
-                :math:`[-90, \ldots, 90]`.
             num_outputs: Dimensions of output metric after mean across
                 :math:`t`, :math:`i`, and :math:`j` dimensions.
+            weights: Weights to multiply with squared error before mean.
         """
         super().__init__(**kwargs)
 
-        self.weights = einops.rearrange(latitude_weights(latitude), 'y -> y 1')
+        weights = torch.tensor(1) if weights is None else weights
+        self.register_buffer('weights', weights)
 
         self.add_state('se', default=torch.zeros(num_outputs), dist_reduce_fx='sum')
         self.add_state('total', default=torch.tensor(0), dist_reduce_fx='sum')
