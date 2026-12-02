@@ -77,6 +77,7 @@ name_to_codecov = {
     'TorchGeo': ('gh', 'torchgeo', 'torchgeo'),
     'srai': ('gh', 'kraina-ai', 'srai'),
     'py4dgeo': ('gh', '3dgeo-heidelberg', 'py4dgeo'),
+    'rslearn': ('gh', 'allenai', 'rslearn'),
 }
 # TODO: remove these as coverage statistics are reported
 # Manually computed using `pytest --cov=<src>` or `coverage run`
@@ -97,7 +98,6 @@ hardcoded_coverage = {
     'torchange': 0,
     'AIDE': 0,
     'rs-embed': 61,
-    'rslearn': 73,
 }
 name_to_pypi = {
     'SPy': 'spectral',
