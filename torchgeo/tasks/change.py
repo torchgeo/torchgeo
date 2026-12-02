@@ -10,7 +10,7 @@ from typing import Literal
 import kornia.augmentation as K
 import matplotlib.pyplot as plt
 import segmentation_models_pytorch as smp
-from einops import rearrange
+from einops import rearrange, repeat
 from matplotlib.figure import Figure
 from torch import Tensor
 from torchvision.models._api import WeightsEnum
@@ -191,16 +191,16 @@ class ChangeDetection(ClassificationMixin, BaseTask):
                     progress=True, check_hash=True, weights_only=True
                 )
 
-            self.model.encoder.load_state_dict(state_dict)
+            self.model.encoder.load_state_dict(state_dict)  # ty: ignore[missing-union-attribute]
 
         # Freeze backbone
         if self.hparams['freeze_backbone'] and model != 'fcn':
-            for param in self.model.encoder.parameters():
+            for param in self.model.encoder.parameters():  # ty: ignore[missing-union-attribute]
                 param.requires_grad = False
 
         # Freeze decoder
         if self.hparams['freeze_decoder'] and model != 'fcn':
-            for param in self.model.decoder.parameters():
+            for param in self.model.decoder.parameters():  # ty: ignore[missing-union-attribute]
                 param.requires_grad = False
 
     def _shared_step(self, batch: Sample, batch_idx: int, stage: str) -> Tensor:
@@ -228,6 +228,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
         y_hat = self(x)
 
         if self.hparams['loss'] == 'bce':
+            y_hat = rearrange(y_hat, 'b () h w -> b h w')
             y = y.float()
 
         # Compute the loss
@@ -253,12 +254,15 @@ class ChangeDetection(ClassificationMixin, BaseTask):
                 data_keys=None,
                 keepdim=True,
             )
+            # VideoSequential only supports BTCHW images and BTHW masks
+            batch['mask'] = repeat(batch['mask'], 'b h w -> b t h w', t=2)
             batch = aug(batch)
+            batch['mask'] = batch['mask'][:, 0]  # b t h w -> b h w
             match self.hparams['task']:
                 case 'binary' | 'multilabel':
                     batch['prediction'] = (y_hat.sigmoid() >= 0.5).long()
                 case 'multiclass':
-                    batch['prediction'] = y_hat.argmax(dim=1, keepdim=True)
+                    batch['prediction'] = y_hat.argmax(dim=1)
 
             for key in ['image', 'mask', 'prediction']:
                 batch[key] = batch[key].cpu()
