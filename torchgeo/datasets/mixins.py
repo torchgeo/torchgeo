@@ -4,7 +4,7 @@
 """Mixins for dataset classes."""
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, ClassVar
 
 import matplotlib.pyplot as plt
 import torch
@@ -30,9 +30,6 @@ class PlottingMixin:
 
     #: Subset of *all_bands* selected by user.
     bands: Sequence[str]
-
-    #: Names of bands in the dataset
-    bands: Sequence[str] = ()
 
     #: Names of classes in the dataset
     classes: Sequence[object] = ()
