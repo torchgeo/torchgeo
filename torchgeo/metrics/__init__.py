@@ -4,6 +4,7 @@
 """TorchGeo metrics."""
 
 from .acc import AnomalyCorrCoef
+from .me import MeanError
 from .mse import MeanSquaredError
 
-__all__ = ('AnomalyCorrCoef', 'MeanSquaredError')
+__all__ = ('AnomalyCorrCoef', 'MeanError', 'MeanSquaredError')
