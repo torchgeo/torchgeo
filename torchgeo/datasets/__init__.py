@@ -140,6 +140,7 @@ from .openstreetmap import OpenStreetMap
 from .oscd import OSCD, OSCD100
 from .pastis import PASTIS, PASTIS100
 from .patternnet import PatternNet
+from .planteur import PLANTEUR
 from .potsdam import Potsdam2D
 from .presto import PrestoEmbeddings
 from .prisma import PRISMA
@@ -225,6 +226,7 @@ __all__ = (
     'OSCD100',
     'PASTIS',
     'PASTIS100',
+    'PLANTEUR',
     'PRISMA',
     'RESISC45',
     'SEN12MS',
