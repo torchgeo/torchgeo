@@ -63,8 +63,13 @@ class TestSpatioTemporalSegmentation:
         assert torch.all(probabilities >= 0)
         assert torch.all(probabilities <= 1)
 
+    @pytest.mark.parametrize('task', ['multiclass', 'multilabel'])
     @pytest.mark.parametrize('model', ['convlstm', 'utae'])
-    def test_multilabel_predict_step(self, model: Literal['convlstm', 'utae']) -> None:
+    def test_predict_step(
+        self,
+        model: Literal['convlstm', 'utae'],
+        task: Literal['multiclass', 'multilabel'],
+    ) -> None:
         kwargs: dict[str, Any]
         if model == 'convlstm':
             kwargs = {'hidden_dim': 8, 'num_layers': 1}
@@ -77,8 +82,8 @@ class TestSpatioTemporalSegmentation:
                 'd_model': 4,
                 'd_k': 4,
             }
-        task = SpatioTemporalSegmentation(
-            model=model, in_channels=3, num_labels=4, task='multilabel', **kwargs
+        module = SpatioTemporalSegmentation(
+            model=model, in_channels=3, num_classes=4, num_labels=4, task=task, **kwargs
         )
         batch = {
             'image': torch.randn(2, 4, 3, 16, 16),
@@ -86,7 +91,7 @@ class TestSpatioTemporalSegmentation:
             'batch_positions': torch.arange(4).expand(2, -1),
         }
 
-        probabilities = task.predict_step(batch, 0)
+        probabilities = module.predict_step(batch, 0)
         assert probabilities.shape == (2, 4, 16, 16)
         assert torch.all(probabilities >= 0)
         assert torch.all(probabilities <= 1)
