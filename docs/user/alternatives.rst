@@ -30,6 +30,8 @@ Features
 
 \*Support was dropped in newer releases.
 
+†Depends on the backend.
+
 **ML Backend**: The machine learning libraries used by the project. For example, if you are a scikit-learn user, eo-learn may be perfect for you, but if you need more advanced deep learning support, you may want to choose a different library.
 
 **I/O Backend**: The I/O libraries used by the project to read data. This gives you a rough idea of which file formats are supported. For example, if you need to work with lidar data, a project that uses laspy may be important to you.
@@ -125,3 +127,4 @@ These are download metrics for the project. Note that these numbers can be artif
 .. _AIDE: https://github.com/microsoft/aerial_wildlife_detection
 .. _rs-embed: https://github.com/cybergis/rs-embed
 .. _py4dgeo: https://github.com/3dgeo-heidelberg/py4dgeo
+.. _openEO: https://github.com/Open-EO/openeo-python-client
