@@ -3,6 +3,7 @@
 
 """PLANTEUR dataset."""
 
+import json
 import os
 from collections.abc import Callable, Sequence
 from typing import ClassVar, Literal
@@ -17,7 +18,7 @@ from torch import Tensor
 
 from .errors import DatasetNotFoundError
 from .geo import NonGeoDataset
-from .utils import Path, Sample, quantile_normalization
+from .utils import Path, Sample, download_url, quantile_normalization
 
 
 class PLANTEUR(NonGeoDataset):
@@ -29,17 +30,14 @@ class PLANTEUR(NonGeoDataset):
 
     Dataset features:
 
-    * support for the original PASTIS and PASTIS-R versions of the dataset
     * 2,750 time-series with 10 m per pixel resolution (128x128 px)
     * 7 crop categories, 1 background category, 1 void category
     * semantic and instance annotations
+    * 3 folds (1 = train, 4 = validation, 5 = test)
+    * 8 Sentinel-2 bands
     * 2 Sentinel-1 RTC bands
     * 10 Landsat-8 Collection 2 Level-1 bands
     * 1 Landsat panchromatic B8 band
-
-    Dataset format:
-
-    * time-series and annotations are in numpy format (.npy)
 
     Dataset classes:
 
@@ -65,7 +63,7 @@ class PLANTEUR(NonGeoDataset):
     }
     ```
 
-    .. versionadded:: 0.11.0
+    .. versionadded:: 0.11
     """
 
     classes = (
@@ -146,6 +144,26 @@ class PLANTEUR(NonGeoDataset):
 
     mode: Literal['semantic', 'instance']
 
+    url_base: ClassVar[str] = (
+        'https://huggingface.co/datasets/allenai/planteur-benchmark/resolve/'
+        '51b74a91424e7dc9ea1fe0042390353658af8185/'
+    )
+    assets_paths: ClassVar[dict[str, list[str]]] = {
+        'ANNOTATIONS': [f'TARGET_{_:d}.npy' for _ in range(2750)],
+        'INSTANCE_ANNOTATIONS': [f'INSTANCES_{_:d}.npy' for _ in range(2750)],
+        'DATA_S2': [f'S2_{_:d}.npy' for _ in range(2750)],
+        'DATA_S1': [f'S1_{_:d}.npy' for _ in range(2750)],
+        'DATA_LS': [f'LS_{_:d}.npy' for _ in range(2750)],
+        'DATA_LS_PAN': [f'LSPAN_{_:d}.npy' for _ in range(2750)],
+        '': [
+            'metadata.geojson',
+            'NORM_S2_patch.json',
+            'NORM_S1_patch.json',
+            'NORM_LS_patch.json',
+            'NORM_LS_PAN_patch.json',
+        ],
+    }
+
     def __init__(
         self,
         root: Path = 'data',
@@ -153,6 +171,7 @@ class PLANTEUR(NonGeoDataset):
         bands: Sequence[str] = s2_bands,
         mode: Literal['semantic', 'instance'] = 'semantic',
         transforms: Callable[[Sample], Sample] | None = None,
+        download: bool = False,
     ) -> None:
         """Initialize a new PLANTEUR dataset instance.
 
@@ -166,6 +185,7 @@ class PLANTEUR(NonGeoDataset):
             mode: load semantic (semantic) or instance (instance) annotations
             transforms: a function/transform that takes input sample and its target as
                 entry and returns a transformed version
+            download: download the dataset if it doesn't exist locally
 
         Raises:
             DatasetNotFoundError: If dataset is not found
@@ -203,7 +223,8 @@ class PLANTEUR(NonGeoDataset):
         self.root = root
         self.folds = folds
         self.transforms = transforms
-        self._verify()
+        self._verify(download)
+        self._train_band_statistics = {}
         self.files = self._load_files()
 
     def __getitem__(self, index: int) -> Sample:
@@ -311,7 +332,7 @@ class PLANTEUR(NonGeoDataset):
         return masks, boxes, labels
 
     def _load_files(self) -> list[dict[str, str]]:
-        """List the image and target files. # TODO: load per band train means and std
+        """List the image and target files.
 
         Returns:
             list of dicts containing image and semantic/instance target file paths
@@ -320,6 +341,22 @@ class PLANTEUR(NonGeoDataset):
         gdf = gpd.read_file(metadata_fn)
         gdf = gdf[gdf['Fold'].isin(self.folds)]
         self.idxs = gdf['ID_PATCH'].tolist()
+
+        for stats_file, satellite in (
+            (os.path.join(self.root, self.directory, 'NORM_S2_patch.json'), 's2'),
+            (os.path.join(self.root, self.directory, 'NORM_S1_patch.json'), 's1'),
+            (os.path.join(self.root, self.directory, 'NORM_LS_patch.json'), 'ls'),
+            (
+                os.path.join(self.root, self.directory, 'NORM_LS_PAN_patch.json'),
+                'ls_pan',
+            ),
+        ):
+            with open(stats_file) as f:
+                d = json.load(f)
+            self._train_band_statistics[satellite] = {
+                'mean': d['Fold_1']['mean'],
+                'std': d['Fold_1']['std'],
+            }
 
         files = []
         for i in self.idxs:
@@ -336,12 +373,37 @@ class PLANTEUR(NonGeoDataset):
             )
         return files
 
-    def _verify(self) -> None:
-        """Verify the integrity of the dataset."""
-        # Check if the directory already exists
+    def _download(self) -> None:
+        for subdir, files in self.assets_paths.items():
+            subdir_path = os.path.join(self.root, self.directory, subdir)
+            if not os.path.exists(subdir_path):
+                os.makedirs(subdir_path)
+            for file in files:
+                if os.path.exists(os.path.join(subdir_path, file)):
+                    continue
+                url = self.url_base + '/' + subdir + '/' + file
+                download_url(url, subdir_path, filename=file)
+
+    def _verify(self, download_if_missing: bool) -> None:
+        """Verify the integrity of the dataset, and downloads it if instructed."""
         path = os.path.join(self.root, self.directory)
         if not os.path.exists(path):
-            raise DatasetNotFoundError(self)
+            if download_if_missing:
+                self._download()
+            else:
+                raise DatasetNotFoundError(self)
+
+        for subdir, files in self.assets_paths.items():
+            subdir_path = os.path.join(self.root, self.directory, subdir)
+            if not os.path.exists(subdir_path):
+                ex = DatasetNotFoundError(self)
+                ex.add_note(f'missing directory: {subdir_path}')
+                raise ex
+            for file in files:
+                if not os.path.exists(os.path.join(subdir_path, file)):
+                    ex = DatasetNotFoundError(self)
+                    ex.add_note(f'missing file: {subdir_path}/{file}')
+                    raise ex
 
     def plot(
         self, sample: Sample, show_titles: bool = True, suptitle: str | None = None

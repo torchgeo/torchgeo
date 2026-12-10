@@ -18,7 +18,7 @@ from .geo import NonGeoDataModule
 class PLANTEURDataModule(NonGeoDataModule):
     """LightningDataModule implementation for the PLANTEUR dataset.
 
-    .. versionadded:: 0.11.0
+    .. versionadded:: 0.11
     """
 
     # https://github.com/torchgeo/torchgeo/issues/4061

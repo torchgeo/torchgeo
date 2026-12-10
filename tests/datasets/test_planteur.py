@@ -32,18 +32,22 @@ class TestPLANTEUR:
     ) -> PLANTEUR:
         params: dict[str, str | tuple[str, ...] | tuple[int, ...]] = request.param
 
-        root = os.path.join('tests', 'data', 'PLANTEUR')
+        root = os.path.join('tests', 'data', 'planteur')
         bands = params['bands']
         mode = cast(Literal['semantic', 'instance'], params['mode'])
         transforms = nn.Identity()
 
-        return PLANTEUR(
+        # restricting asset list to test data only
+        PLANTEUR.assets_paths = {k: v[:5] for k, v in PLANTEUR.assets_paths.items()}
+
+        planteur = PLANTEUR(
             root=root,
             folds=params['folds'],  # ty: ignore[invalid-argument-type]
             bands=bands,  # ty: ignore[invalid-argument-type]
             mode=mode,
             transforms=transforms,
         )
+        return planteur
 
     def test_getitem_semantic(self, dataset: PLANTEUR) -> None:
         x = dataset[0]
