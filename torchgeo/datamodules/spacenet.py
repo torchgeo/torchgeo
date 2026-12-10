@@ -20,6 +20,14 @@ class SpaceNetBaseDataModule(NonGeoDataModule):
     Randomly splits the train split into train/val/test. The test split does not have labels,
     and is only used for prediction.
 
+    .. note::
+
+        During training, mask labels are shifted by 1: background (0)
+        becomes 1 and buildings (1) become 2. This reserves 0 for
+        padding added by ``PadTo`` in ``SpaceNet1DataModule``. The same
+        shift is applied in ``SpaceNet6DataModule``, even though it
+        does not use ``PadTo``. Models therefore require ``num_classes=3``.
+
     .. versionadded:: 0.7
     """
 
@@ -37,9 +45,9 @@ class SpaceNetBaseDataModule(NonGeoDataModule):
         Args:
             spacenet_ds_class: The SpaceNet dataset class to use.
             batch_size: Size of each mini-batch.
+            num_workers: Number of workers for parallel data loading.
             val_split_pct: Percentage of the dataset to use as a validation set.
             test_split_pct: Percentage of the dataset to use as a test set.
-            num_workers: Number of workers for parallel data loading.
             **kwargs: Additional keyword arguments passed to the SpaceNet dataset.
         """
         super().__init__(spacenet_ds_class, batch_size, num_workers, **kwargs)
