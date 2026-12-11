@@ -60,3 +60,6 @@ class TestAirQuality:
         plt.close()
         dataset.plot(sample, show_titles=False, features=features)
         plt.close()
+
+    def test_download(self, dataset: AirQuality, tmp_path: Path) -> None:
+        assert len(AirQuality(tmp_path, download=False)) == len(dataset)
