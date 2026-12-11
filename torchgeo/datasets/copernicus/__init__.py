@@ -113,6 +113,7 @@ class CopernicusBench(NonGeoDataset):
         self.rgb_bands = self.dataset.rgb_bands
         self.bands = self.dataset.bands
         self.classes = self.dataset.classes
+        self.cmap = self.dataset.cmap
 
     def __len__(self) -> int:
         """Return the length of the dataset.
