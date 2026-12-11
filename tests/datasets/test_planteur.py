@@ -2,6 +2,7 @@
 # Licensed under the MIT License.
 
 import os
+import shutil
 from pathlib import Path
 from typing import Literal, cast
 
@@ -37,8 +38,12 @@ class TestPLANTEUR:
         mode = cast(Literal['semantic', 'instance'], params['mode'])
         transforms = nn.Identity()
 
-        # restricting asset list to test data only
-        PLANTEUR.assets_paths = {k: v[:5] for k, v in PLANTEUR.assets_paths.items()}
+        # restrict asset list to test data only
+        monkeypatch.setattr(
+            PLANTEUR,
+            'assets_paths',
+            {k: v[:5] for k, v in PLANTEUR.assets_paths.items()},
+        )
 
         planteur = PLANTEUR(
             root=root,
@@ -75,6 +80,50 @@ class TestPLANTEUR:
     def test_not_downloaded(self, tmp_path: Path) -> None:
         with pytest.raises(DatasetNotFoundError, match='Dataset not found'):
             PLANTEUR(tmp_path)
+
+    def test_download(self, tmp_path: Path) -> None:
+        url = os.path.join('tests', 'data', 'planteur', 'PLANTEUR')
+        monkeypatch = MonkeyPatch()
+        monkeypatch.setattr(PLANTEUR, 'url_base', url)
+        monkeypatch.setattr(
+            PLANTEUR,
+            'assets_paths',
+            {k: v[:5] for k, v in PLANTEUR.assets_paths.items()},
+        )
+        root = tmp_path
+        PLANTEUR(root, download=True)
+
+    def test_already_downloaded(self, tmp_path: Path) -> None:
+        root = os.path.join('tests', 'data', 'planteur')
+        monkeypatch = MonkeyPatch()
+        monkeypatch.setattr(
+            PLANTEUR,
+            'assets_paths',
+            {k: v[:5] for k, v in PLANTEUR.assets_paths.items()},
+        )
+        PLANTEUR(root)
+
+    def test_missing_file(self, tmp_path: Path) -> None:
+        shutil.copytree(
+            os.path.join('tests', 'data', 'planteur'),
+            os.path.join(tmp_path, 'planteur'),
+        )
+        os.unlink(
+            os.path.join(
+                tmp_path, 'planteur', 'PLANTEUR', 'ANNOTATIONS', 'TARGET_0.npy'
+            )
+        )
+        with pytest.raises(DatasetNotFoundError):
+            PLANTEUR(os.path.join(tmp_path, 'planteur'))
+
+    def test_missing_directory(self, tmp_path: Path) -> None:
+        shutil.copytree(
+            os.path.join('tests', 'data', 'planteur'),
+            os.path.join(tmp_path, 'planteur'),
+        )
+        shutil.rmtree(os.path.join(tmp_path, 'planteur', 'PLANTEUR', 'ANNOTATIONS'))
+        with pytest.raises(DatasetNotFoundError):
+            PLANTEUR(os.path.join(tmp_path, 'planteur'))
 
     def test_invalid_fold(self) -> None:
         with pytest.raises(AssertionError):

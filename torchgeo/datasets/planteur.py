@@ -188,7 +188,7 @@ class PLANTEUR(NonGeoDataset):
             download: download the dataset if it doesn't exist locally
 
         Raises:
-            DatasetNotFoundError: If dataset is not found
+            DatasetNotFoundError: If dataset is not found or files are missing
         """
         # behavior inspired by https://github.com/allenai/planteur-benchmark/blob/main/code/dataloader.py
 
@@ -379,10 +379,9 @@ class PLANTEUR(NonGeoDataset):
             if not os.path.exists(subdir_path):
                 os.makedirs(subdir_path)
             for file in files:
-                if os.path.exists(os.path.join(subdir_path, file)):
-                    continue
-                url = self.url_base + '/' + subdir + '/' + file
-                download_url(url, subdir_path, filename=file)
+                if not os.path.exists(os.path.join(subdir_path, file)):
+                    url = self.url_base + '/' + subdir + '/' + file
+                    download_url(url, subdir_path, filename=file)
 
     def _verify(self, download_if_missing: bool) -> None:
         """Verify the integrity of the dataset, and downloads it if instructed."""
