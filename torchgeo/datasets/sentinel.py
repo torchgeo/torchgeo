@@ -5,13 +5,19 @@
 
 import os
 import re
+import warnings
 from collections.abc import Callable, Iterable, Sequence
 from typing import ClassVar
 
+import geopandas as gpd
 import matplotlib.pyplot as plt
+import rasterio
 import torch
 from matplotlib.figure import Figure
 from pyproj import CRS
+from rasterio import DatasetReader
+from rasterio.vrt import WarpedVRT
+from shapely import MultiPolygon, Polygon
 
 from .errors import RGBBandsMissingError
 from .geo import RasterDataset
@@ -289,7 +295,7 @@ class Sentinel2(Sentinel):
     date_format = '%Y%m%dT%H%M%S'
 
     # https://sentiwiki.copernicus.eu/web/s2-mission
-    all_bands: tuple[str, ...] = (
+    all_bands = (
         'B01',
         'B02',
         'B03',
@@ -304,6 +310,7 @@ class Sentinel2(Sentinel):
         'B11',
         'B12',
     )
+    default_bands = tuple(band for band in all_bands if band != 'B10')
 
     # Native resolutions of each band
     resolutions: ClassVar[dict[str, str]] = {
@@ -372,7 +379,7 @@ class Sentinel2(Sentinel):
             res: resolution of the dataset in units of CRS in (xres, yres) format. If a
                 single float is provided, it is used for both the x and y resolution.
                 (defaults to the resolution of the first file found)
-            bands: bands to return (defaults to all bands)
+            bands: bands to return (defaults to all bands except B10)
             transforms: a function/transform that takes an input sample
                 and returns a transformed version
             cache: if True, cache file handle to speed up repeated sampling
@@ -382,13 +389,16 @@ class Sentinel2(Sentinel):
         Raises:
             DatasetNotFoundError: If dataset is not found.
 
+        .. versionchanged:: 0.11
+           The default value for *bands* no longer includes B10.
+
         .. versionadded:: 0.9
            The *time_series* parameter.
 
         .. versionchanged:: 0.5
             *root* was renamed to *paths*
         """
-        bands = bands or self.all_bands
+        bands = bands or self.default_bands
         self.filename_glob = self.filename_glob.format(bands[0])
         self.filename_regex = self.filename_regex.format(self.resolutions[bands[0]])
         super().__init__(paths, crs, res, bands, transforms, cache, time_series)
@@ -462,3 +472,38 @@ class Sentinel2(Sentinel):
             plt.suptitle(suptitle)
 
         return fig
+
+    def footprint_from_datasource(
+        self, datasource: DatasetReader | WarpedVRT
+    ) -> MultiPolygon | Polygon | None:
+        """Extract the true geometric footprint from a Sentinel-2 datasource.
+
+        This method reads the original footprint geometry from the associated
+        Sentinel-2 metadata XML file (`MTD_MSIL1C.xml`) and transforms it from
+        geographic coordinates (EPSG:4326) into the CRS of the given dataset.
+
+        Args:
+            datasource: An open raster dataset.
+
+        Returns:
+            The true footprint in the dataset's CRS, or ``None`` if the metadata
+            file is not found (falling back to the raster's bounding box).
+
+        .. versionadded:: 0.10
+        """
+        if hasattr(datasource, 'src_dataset'):
+            # When dataset is a WarpedVRT
+            filepath = datasource.src_dataset.name
+        else:
+            filepath = datasource.name
+        metadata_path = filepath.split('GRANULE')[0] + 'MTD_MSIL1C.xml'
+        if not os.path.exists(metadata_path):
+            return None
+        with warnings.catch_warnings():
+            # XML file does not have a CRS
+            warnings.simplefilter('ignore')
+            with rasterio.open(metadata_path) as metadata_src:
+                tags = metadata_src.tags()
+        # The FOOTPRINT tag in MTD_MSIL1C.xml is always stored in EPSG:4326.
+        footprint = gpd.GeoSeries.from_wkt([tags['FOOTPRINT']], crs='EPSG:4326')
+        return footprint.to_crs(datasource.crs).iloc[0]

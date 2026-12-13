@@ -3,30 +3,24 @@
 
 """Cheasapeake Bay Program Land Use/Land Cover Data Project datasets."""
 
+import functools
 import glob
+import operator
 import os
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Sequence
-from typing import ClassVar, cast
+from typing import Any, ClassVar, cast
 
-import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
-import pyproj
-import rasterio
-import rasterio.mask
-import shapely.geometry
-import shapely.ops
-import torch
 from matplotlib.colors import ListedColormap
 from matplotlib.figure import Figure
 from pyproj import CRS
 
 from .errors import DatasetNotFoundError
-from .geo import GeoDataset, RasterDataset
+from .geo import RasterDataset, UnionDataset
 from .nlcd import NLCD
-from .utils import GeoSlice, Path, Sample, download_url, extract_archive
+from .utils import Path, Sample, download_url, extract_archive, merge_samples
 
 
 class Chesapeake(RasterDataset, ABC):
@@ -73,55 +67,150 @@ class Chesapeake(RasterDataset, ABC):
 
     @property
     @abstractmethod
-    def md5s(self) -> dict[int, str]:
-        """Mapping between data year and zip file MD5."""
+    def sha256s(self) -> dict[int, str]:
+        """Mapping between data year and zip file sha256."""
 
     @property
     def state(self) -> str:
         """State abbreviation."""
         return self.__class__.__name__[-2:].lower()
 
-    cmap: ClassVar[dict[int, tuple[int, int, int, int]]] = {
-        11: (0, 92, 230, 255),
-        12: (0, 92, 230, 255),
-        13: (0, 92, 230, 255),
-        14: (0, 92, 230, 255),
-        15: (0, 92, 230, 255),
-        21: (0, 0, 0, 255),
-        22: (235, 6, 2, 255),
-        23: (89, 89, 89, 255),
-        24: (138, 138, 136, 255),
-        25: (138, 138, 136, 255),
-        26: (138, 138, 136, 255),
-        27: (115, 115, 0, 255),
-        28: (233, 255, 190, 255),
-        29: (255, 255, 115, 255),
-        41: (38, 115, 0, 255),
-        42: (56, 168, 0, 255),
-        51: (255, 255, 115, 255),
-        52: (255, 255, 115, 255),
-        53: (255, 255, 115, 255),
-        54: (170, 255, 0, 255),
-        55: (170, 255, 0, 255),
-        56: (170, 255, 0, 255),
-        62: (77, 209, 148, 255),
-        63: (77, 209, 148, 255),
-        64: (56, 168, 0, 255),
-        65: (38, 115, 0, 255),
-        72: (186, 245, 217, 255),
-        73: (186, 245, 217, 255),
-        74: (56, 168, 0, 255),
-        75: (38, 115, 0, 255),
-        83: (255, 211, 127, 255),
-        84: (255, 211, 127, 255),
-        85: (255, 211, 127, 255),
-        91: (0, 168, 132, 255),
-        92: (0, 168, 132, 255),
-        93: (0, 168, 132, 255),
-        94: (56, 168, 0, 255),
-        95: (38, 115, 0, 255),
-        127: (255, 255, 255, 255),
-    }
+    cmap = ListedColormap(
+        np.array(
+            [
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (0, 92, 230, 255),
+                (0, 92, 230, 255),
+                (0, 92, 230, 255),
+                (0, 92, 230, 255),
+                (0, 92, 230, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (0, 0, 0, 255),
+                (235, 6, 2, 255),
+                (89, 89, 89, 255),
+                (138, 138, 136, 255),
+                (138, 138, 136, 255),
+                (138, 138, 136, 255),
+                (115, 115, 0, 255),
+                (233, 255, 190, 255),
+                (255, 255, 115, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (38, 115, 0, 255),
+                (56, 168, 0, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 115, 255),
+                (255, 255, 115, 255),
+                (255, 255, 115, 255),
+                (170, 255, 0, 255),
+                (170, 255, 0, 255),
+                (170, 255, 0, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (77, 209, 148, 255),
+                (77, 209, 148, 255),
+                (56, 168, 0, 255),
+                (38, 115, 0, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (186, 245, 217, 255),
+                (186, 245, 217, 255),
+                (56, 168, 0, 255),
+                (38, 115, 0, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 211, 127, 255),
+                (255, 211, 127, 255),
+                (255, 211, 127, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (0, 168, 132, 255),
+                (0, 168, 132, 255),
+                (0, 168, 132, 255),
+                (56, 168, 0, 255),
+                (38, 115, 0, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+                (255, 255, 255, 255),
+            ]
+        )
+        / 255
+    )
 
     def __init__(
         self,
@@ -131,7 +220,7 @@ class Chesapeake(RasterDataset, ABC):
         transforms: Callable[[Sample], Sample] | None = None,
         cache: bool = True,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
         time_series: bool = False,
     ) -> None:
         """Initialize a new Chesapeake instance.
@@ -147,7 +236,7 @@ class Chesapeake(RasterDataset, ABC):
                 and returns a transformed version
             cache: if True, cache file handle to speed up repeated sampling
             download: if True, download dataset and store it in the root directory
-            checksum: if True, check the MD5 of the downloaded files (may be slow)
+            checksum: if True, verify the checksum of the downloaded files (may be slow)
             time_series: if True, stack data along the time series dimension
                 [T, C, H, W]. If False, merge data into a [C, H, W] mosaic.
 
@@ -198,9 +287,9 @@ class Chesapeake(RasterDataset, ABC):
         """Download the dataset."""
         assert isinstance(self.paths, str | os.PathLike)
         paths = cast(Path, self.paths)
-        for year, md5 in self.md5s.items():
+        for year, sha256 in self.sha256s.items():
             url = self.url.format(state=self.state, year=year)
-            download_url(url, paths, md5=md5 if self.checksum else None)
+            download_url(url, paths, sha256=sha256 if self.checksum else None)
 
     def _extract(self) -> None:
         """Extract the dataset."""
@@ -226,29 +315,24 @@ class Chesapeake(RasterDataset, ABC):
            Method now takes a sample dict, not a Tensor. Additionally, possible to
            show subplot titles and/or use a custom suptitle.
         """
-        cmap = torch.zeros(max(self.cmap) + 1, 4, dtype=torch.uint8)
-        for key, value in self.cmap.items():
-            cmap[key] = torch.tensor(value)
-
-        mask = sample['mask'].squeeze(0)
-        mask = cmap[mask]
+        mask = sample['mask']
         ncols = 1
 
         showing_predictions = 'prediction' in sample
         if showing_predictions:
-            pred = sample['prediction'].squeeze(0)
-            pred = cmap[pred]
+            pred = sample['prediction']
             ncols = 2
 
         fig, axs = plt.subplots(ncols=ncols, squeeze=False, figsize=(4 * ncols, 4))
+        kwargs = {'cmap': self.cmap, 'vmin': 0, 'vmax': 128, 'interpolation': 'none'}
 
-        axs[0, 0].imshow(mask)
+        axs[0, 0].imshow(mask, **kwargs)
         axs[0, 0].axis('off')
         if show_titles:
             axs[0, 0].set_title('Mask')
 
         if showing_predictions:
-            axs[0, 1].imshow(pred)
+            axs[0, 1].imshow(pred, **kwargs)
             axs[0, 1].axis('off')
             if show_titles:
                 axs[0, 1].set_title('Prediction')
@@ -262,67 +346,91 @@ class Chesapeake(RasterDataset, ABC):
 class ChesapeakeDC(Chesapeake):
     """This subset of the dataset contains data only for Washington, D.C."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2013: '9f1df21afbb9d5c0fcf33af7f6750a7f',
-        2017: 'c45e4af2950e1c93ecd47b61af296d9b',
+    sha256s: ClassVar[dict[int, str]] = {
+        2013: '13c776f8690a19c4088df6f4c143bca9650ce6cfe5c4091f3b774441eab8805a',
+        2017: 'f71ae8836bbbf7e4b60e4edf99e3a6eee16f62473dcb2c7f20ba5836c7a108c8',
     }
 
 
 class ChesapeakeDE(Chesapeake):
     """This subset of the dataset contains data only for Delaware."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2013: '5850d96d897babba85610658aeb5951a',
-        2018: 'ee94c8efeae423d898677104117bdebc',
+    sha256s: ClassVar[dict[int, str]] = {
+        2013: 'ced3e274bfd8531915cb21d1a3faad31c9de859648feb8b8daec245f343c0b5c',
+        2018: '4b996051cbd532dc4e43642d4ecbdf2dd55456a927edc35983b427f137145273',
     }
 
 
 class ChesapeakeMD(Chesapeake):
     """This subset of the dataset contains data only for Maryland."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2013: '9c3ca5040668d15284c1bd64b7d6c7a0',
-        2018: '0647530edf8bec6e60f82760dcc7db9c',
+    sha256s: ClassVar[dict[int, str]] = {
+        2013: 'e5a6a2c02f50295f6f13539092ce801c94263bd7ac304203cc2da2d4d774dd18',
+        2018: 'd3b70ae09737e119f5292b071f752add4c44c1f0a0b959a26305f2ceb0c583ec',
     }
 
 
 class ChesapeakeNY(Chesapeake):
     """This subset of the dataset contains data only for New York."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2013: '38a29b721610ba661a7f8b6ec71a48b7',
-        2017: '4c1b1a50fd9368cd7b8b12c4d80c63f3',
+    sha256s: ClassVar[dict[int, str]] = {
+        2013: '2b861e5893f9340fc792c3df2dedfd0230ee35b1cd22fb53cc258fa7a97f4d33',
+        2017: 'eceaae776c49636730a51b5abe93ec123000535e92aee37cf9594c8ba52cd41e',
     }
 
 
 class ChesapeakePA(Chesapeake):
     """This subset of the dataset contains data only for Pennsylvania."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2013: '86febd603a120a49ef7d23ef486152a3',
-        2017: 'b11d92e4471e8cb887c790d488a338c1',
+    sha256s: ClassVar[dict[int, str]] = {
+        2013: '5f197d18765ff8e0c837433c2eba285f97a1c5ac68c12d8c06fc4854c5df3d8c',
+        2017: 'f699ea705ae5bcda04e0eaa5c14369bccc1cec7ad65b1c4946134e8c55b84737',
     }
 
 
 class ChesapeakeVA(Chesapeake):
     """This subset of the dataset contains data only for Virginia."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2014: '49c9700c71854eebd00de24d8488eb7c',
-        2018: '51731c8b5632978bfd1df869ea10db5b',
+    sha256s: ClassVar[dict[int, str]] = {
+        2014: '9e71799f70c4c994eadeb126e4923e7b843dff335b46cb27a4785f1551660226',
+        2018: 'c7dd3514268f83fe8a3d650b3e686f4a7bce091b04f6e16a84e4f3d475bf19e9',
     }
 
 
 class ChesapeakeWV(Chesapeake):
     """This subset of the dataset contains data only for West Virginia."""
 
-    md5s: ClassVar[dict[int, str]] = {
-        2014: '32fea42fae147bd58a83e3ea6cccfb94',
-        2018: '80f25dcba72e39685ab33215c5d97292',
+    sha256s: ClassVar[dict[int, str]] = {
+        2014: 'a882edc5e71acae0da953e44266562a0a957c8b139a885a20bbd33b22fe43d42',
+        2018: '84c3577680bba0c2da179b0def119f014581cdf08d16039188d6e482a997cb8d',
     }
 
 
-class ChesapeakeCVPR(GeoDataset):
+class ChesapeakeCVPRHelper(RasterDataset):
+    """This is a helper class for the ChesapeakeCVPR dataset."""
+
+    def __init__(self, paths: str, layer: str, *args: Any, **kwargs: Any) -> None:
+        """Initialize helper class.
+
+        Args:
+            paths: directory, where dataset is located
+            layer: data layer to load
+            *args: optional arguments
+            **kwargs: optional keyword arguments
+        """
+        self.filename_glob = f'*_{layer}.tif'
+        self.filename_regex = rf'^m_\d+_[a-z]+_\d+_\d+_{layer}\.tif'
+
+        self.is_image = layer in [
+            'naip-new',
+            'naip-old',
+            'landsat-leaf-on',
+            'landsat-leaf-off',
+        ]
+        super().__init__(paths, *args, **kwargs)
+
+
+class ChesapeakeCVPR(UnionDataset):
     """CVPR 2019 Chesapeake Land Cover dataset.
 
     The `CVPR 2019 Chesapeake Land Cover
@@ -344,7 +452,7 @@ class ChesapeakeCVPR(GeoDataset):
     * https://doi.org/10.1109/cvpr.2019.01301
     """
 
-    subdatasets = ('base', 'prior_extension')
+    subdatasets: tuple[str, ...] = ('base', 'prior_extension')
     urls: ClassVar[dict[str, str]] = {
         'base': 'https://lilawildlife.blob.core.windows.net/lila-wildlife/lcmcvpr2019/cvpr_chesapeake_landcover.zip',
         'prior_extension': 'https://zenodo.org/records/5866525/files/cvpr_chesapeake_landcover_prior_extension.zip?download=1',
@@ -360,16 +468,29 @@ class ChesapeakeCVPR(GeoDataset):
 
     _res = (1, 1)
 
-    lc_cmap: ClassVar[dict[int, tuple[int, int, int, int]]] = {
-        0: (0, 0, 0, 0),
-        1: (0, 197, 255, 255),
-        2: (38, 115, 0, 255),
-        3: (163, 255, 115, 255),
-        4: (255, 170, 0, 255),
-        5: (156, 156, 156, 255),
-        6: (0, 0, 0, 255),
-        15: (0, 0, 0, 0),
-    }
+    lc_cmap = ListedColormap(
+        np.array(
+            [
+                (0, 0, 0, 0),
+                (0, 197, 255, 255),
+                (38, 115, 0, 255),
+                (163, 255, 115, 255),
+                (255, 170, 0, 255),
+                (156, 156, 156, 255),
+                (0, 0, 0, 255),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+                (0, 0, 0, 0),
+            ]
+        )
+        / 255
+    )
 
     prior_color_matrix = np.array(
         [
@@ -391,52 +512,14 @@ class ChesapeakeCVPR(GeoDataset):
         'prior_from_cooccurrences_101_31_no_osm_no_buildings',
     )
     states = ('de', 'md', 'va', 'wv', 'pa', 'ny')
-    splits = (
+    valid_splits = (
         [f'{state}-train' for state in states]
         + [f'{state}-val' for state in states]
         + [f'{state}-test' for state in states]
     )
 
-    # these are used to check the integrity of the dataset
-    _files = (
-        'de_1m_2013_extended-debuffered-test_tiles',
-        'de_1m_2013_extended-debuffered-train_tiles',
-        'de_1m_2013_extended-debuffered-val_tiles',
-        'md_1m_2013_extended-debuffered-test_tiles',
-        'md_1m_2013_extended-debuffered-train_tiles',
-        'md_1m_2013_extended-debuffered-val_tiles',
-        'ny_1m_2013_extended-debuffered-test_tiles',
-        'ny_1m_2013_extended-debuffered-train_tiles',
-        'ny_1m_2013_extended-debuffered-val_tiles',
-        'pa_1m_2013_extended-debuffered-test_tiles',
-        'pa_1m_2013_extended-debuffered-train_tiles',
-        'pa_1m_2013_extended-debuffered-val_tiles',
-        'va_1m_2014_extended-debuffered-test_tiles',
-        'va_1m_2014_extended-debuffered-train_tiles',
-        'va_1m_2014_extended-debuffered-val_tiles',
-        'wv_1m_2014_extended-debuffered-test_tiles',
-        'wv_1m_2014_extended-debuffered-train_tiles',
-        'wv_1m_2014_extended-debuffered-val_tiles',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_buildings.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_landsat-leaf-off.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_landsat-leaf-on.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_lc.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_naip-new.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_naip-old.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_nlcd.tif',
-        'wv_1m_2014_extended-debuffered-val_tiles/m_3708035_ne_17_1_prior_from_cooccurrences_101_31_no_osm_no_buildings.tif',
-        'spatial_index.geojson',
-    )
-
-    p_src_crs = pyproj.CRS('epsg:3857')
-    p_transformers: ClassVar[dict[str, pyproj.Transformer]] = {
-        'epsg:26917': pyproj.Transformer.from_crs(
-            p_src_crs, pyproj.CRS('epsg:26917'), always_xy=True
-        ),
-        'epsg:26918': pyproj.Transformer.from_crs(
-            p_src_crs, pyproj.CRS('epsg:26918'), always_xy=True
-        ),
-    }
+    # the layer that is only distributed in the prior extension archive
+    prior_layer = 'prior_from_cooccurrences_101_31_no_osm_no_buildings'
 
     def __init__(
         self,
@@ -446,7 +529,7 @@ class ChesapeakeCVPR(GeoDataset):
         transforms: Callable[[Sample], Sample] | None = None,
         cache: bool = True,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new Dataset instance.
 
@@ -467,138 +550,71 @@ class ChesapeakeCVPR(GeoDataset):
         Raises:
             AssertionError: if ``splits`` or ``layers`` are not valid
             DatasetNotFoundError: If dataset is not found and *download* is False.
+
+        .. versionchanged:: 0.10
+           Only the subdatasets required by *layers* are verified and downloaded.
+           The prior extension archive is no longer needed unless
+           ``"prior_from_cooccurrences_101_31_no_osm_no_buildings"`` is requested.
         """
-        for split in splits:
-            assert split in self.splits
-        assert all([layer in self.valid_layers for layer in layers])
+        assert set(splits) <= set(self.valid_splits)
+        assert set(layers) <= set(self.valid_layers)
+
         self.root = root
+        self.splits = splits
         self.layers = layers
         self.transforms = transforms
         self.cache = cache
         self.download = download
         self.checksum = checksum
 
+        if self.prior_layer in layers:
+            self.subdatasets = ('base', 'prior_extension')
+        else:
+            self.subdatasets = ('base',)
+
         self._verify()
 
-        lc_colors = np.zeros((max(self.lc_cmap.keys()) + 1, 4))
-        lc_colors[list(self.lc_cmap.keys())] = list(self.lc_cmap.values())
-        self._lc_cmap = ListedColormap(lc_colors[:, :3] / 255)
+        split_datasets = []
+        for split in splits:
+            state, split_type = split.split('-')
+            directory = os.path.join(self.root, '**', f'{state}_*-{split_type}_tiles')
+            directory = glob.glob(directory, recursive=True)[0]
 
-        nlcd_colors = np.zeros((max(NLCD.cmap.keys()) + 1, 4))
-        nlcd_colors[list(NLCD.cmap.keys())] = list(NLCD.cmap.values())
-        self._nlcd_cmap = ListedColormap(nlcd_colors[:, :3] / 255)
-
-        # Add all tiles into the index in epsg:3857 based on the included geojson
-        mint = pd.Timestamp.min
-        maxt = pd.Timestamp.max
-        gdf = gpd.read_file(os.path.join(root, 'spatial_index.geojson'))
-        gdf = gdf[gdf['split'].isin(splits)]
-        gdf['prior_from_cooccurrences_101_31_no_osm_no_buildings'] = gdf[
-            'lc'
-        ].str.replace(
-            'lc.tif', 'prior_from_cooccurrences_101_31_no_osm_no_buildings.tif'
-        )
-        datetimes = [(mint, maxt)] * len(gdf)
-        index = pd.IntervalIndex.from_tuples(datetimes, closed='both', name='datetime')
-        gdf.set_crs('EPSG:3857', inplace=True)
-        gdf.set_index(index, inplace=True)
-        self.index = gdf
-
-    def __getitem__(self, index: GeoSlice) -> Sample:
-        """Retrieve input, target, and/or metadata indexed by spatiotemporal slice.
-
-        Args:
-            index: [xmin:xmax:xres, ymin:ymax:yres, tmin:tmax:tres] coordinates to index.
-
-        Returns:
-            Sample of input, target, and/or metadata at that index.
-
-        Raises:
-            IndexError: If *index* is not found in the dataset.
-        """
-        x, y, t = self._disambiguate_slice(index)
-        interval = pd.Interval(t.start, t.stop)
-        df = self.index.iloc[self.index.index.overlaps(interval)]
-        df = df.iloc[:: t.step]
-        df = df.cx[x.start : x.stop, y.start : y.stop]
-
-        transform = rasterio.transform.from_origin(x.start, y.stop, x.step, y.step)
-        sample: Sample = {
-            'bounds': self._slice_to_tensor(index),
-            'transform': torch.tensor(transform),
-        }
-
-        images = []
-        masks = []
-        if df.empty:
-            raise IndexError(
-                f'index: {index} not found in dataset with bounds: {self.bounds}'
-            )
-        elif len(df) == 1:
-            filenames = df.iloc[0]
-            query_geom_transformed = None  # is set by the first layer
-
-            query_box = shapely.geometry.box(x.start, y.start, x.stop, y.stop)
-
+            layer_datasets = []
             for layer in self.layers:
-                fn = filenames[layer]
+                dataset = ChesapeakeCVPRHelper(directory, layer, cache=self.cache)
+                layer_datasets.append(dataset)
 
-                with rasterio.open(os.path.join(self.root, fn)) as f:
-                    dst_crs = f.crs.to_string().lower()
+            dataset = functools.reduce(operator.and_, layer_datasets)
+            split_datasets.append(dataset)
 
-                    if query_geom_transformed is None:
-                        query_box_transformed = shapely.ops.transform(
-                            self.p_transformers[dst_crs].transform, query_box
-                        ).envelope
-                        query_geom_transformed = shapely.geometry.mapping(
-                            query_box_transformed
-                        )
-
-                    data, _ = rasterio.mask.mask(
-                        f, [query_geom_transformed], crop=True, all_touched=True
-                    )
-
-                if layer in [
-                    'naip-new',
-                    'naip-old',
-                    'landsat-leaf-on',
-                    'landsat-leaf-off',
-                ]:
-                    images.append(data)
-                elif layer in [
-                    'lc',
-                    'nlcd',
-                    'buildings',
-                    'prior_from_cooccurrences_101_31_no_osm_no_buildings',
-                ]:
-                    masks.append(data)
+        dataset = functools.reduce(operator.or_, split_datasets)
+        self.index = dataset.index
+        self.collate_fn = merge_samples
+        if isinstance(dataset, UnionDataset):
+            self.datasets = dataset.datasets
         else:
-            raise IndexError(f'index: {index} spans multiple tiles which is not valid')
-
-        sample['image'] = torch.from_numpy(np.concatenate(images)).float()
-        sample['mask'] = torch.from_numpy(np.concatenate(masks)).long().squeeze(0)
-
-        if self.transforms is not None:
-            sample = self.transforms(sample)
-
-        return sample
+            self.datasets = [dataset]
 
     def _verify(self) -> None:
         """Verify the integrity of the dataset."""
 
-        def exists(filename: Path) -> bool:
-            return os.path.exists(os.path.join(self.root, filename))
-
         # Check if the extracted files already exist
-        if all(map(exists, self._files)):
+        exists = True
+        for split in self.splits:
+            state, split_type = split.split('-')
+            for layer in self.layers:
+                path = os.path.join(
+                    self.root, '**', f'{state}_*-{split_type}_tiles', f'm_*{layer}.tif'
+                )
+                exists &= bool(glob.glob(path, recursive=True))
+        if exists:
             return
 
         # Check if the zip files have already been downloaded
         if all(
-            [
-                os.path.exists(os.path.join(self.root, self.filenames[subdataset]))
-                for subdataset in self.subdatasets
-            ]
+            os.path.exists(os.path.join(self.root, self.filenames[subdataset]))
+            for subdataset in self.subdatasets
         ):
             self._extract()
             return
@@ -632,7 +648,7 @@ class ChesapeakeCVPR(GeoDataset):
         """Plot a sample from the dataset.
 
         Args:
-            sample: a sample returned by :meth:`__getitem__`
+            sample: a sample returned by :meth:`RasterDataset.__getitem__`
             show_titles: flag indicating whether to show titles above each panel
             suptitle: optional string to use as a suptitle
 
@@ -641,12 +657,17 @@ class ChesapeakeCVPR(GeoDataset):
 
         .. versionadded:: 0.4
         """
-        image = np.rollaxis(sample['image'].numpy(), 0, 3)
-        mask = sample['mask'].numpy()
-        if mask.ndim == 3:
+        image = sample.get('image')
+        if image is not None:
+            image = np.rollaxis(sample['image'].numpy(), 0, 3)
+        mask = sample.get('mask')
+        if mask is not None:
+            mask = sample['mask'].numpy()
+            num_mask = sum(layer not in self.valid_layers[:4] for layer in self.layers)
+
+            if mask.ndim == 2:
+                mask = mask.reshape(num_mask, -1, mask.shape[1])
             mask = np.rollaxis(mask, 0, 3)
-        else:
-            mask = np.expand_dims(mask, 2)
 
         num_panels = len(self.layers)
         showing_predictions = 'prediction' in sample
@@ -654,59 +675,67 @@ class ChesapeakeCVPR(GeoDataset):
             predictions = sample['prediction'].numpy()
             num_panels += 1
 
-        fig, axs = plt.subplots(1, num_panels, figsize=(num_panels * 4, 5))
+        fig, axs = plt.subplots(
+            1, num_panels, figsize=(num_panels * 4, 5), squeeze=False
+        )
 
         i = 0
         for layer in self.layers:
             if layer == 'naip-new' or layer == 'naip-old':
+                assert image is not None
                 img = image[:, :, :3] / 255
                 image = image[:, :, 4:]
-                axs[i].axis('off')
-                axs[i].imshow(img)
+                axs[0, i].axis('off')
+                axs[0, i].imshow(img)
             elif layer == 'landsat-leaf-on' or layer == 'landsat-leaf-off':
+                assert image is not None
                 img = image[:, :, [3, 2, 1]] / 3000
                 image = image[:, :, 9:]
-                axs[i].axis('off')
-                axs[i].imshow(img)
+                axs[0, i].axis('off')
+                axs[0, i].imshow(img)
             elif layer == 'nlcd':
+                assert mask is not None
                 img = mask[:, :, 0]
                 mask = mask[:, :, 1:]
-                axs[i].imshow(
-                    img, vmin=0, vmax=95, cmap=self._nlcd_cmap, interpolation='none'
+                axs[0, i].imshow(
+                    img, vmin=0, vmax=255, cmap=NLCD.cmap, interpolation='none'
                 )
-                axs[i].axis('off')
+                axs[0, i].axis('off')
             elif layer == 'lc':
+                assert mask is not None
                 img = mask[:, :, 0]
                 mask = mask[:, :, 1:]
-                axs[i].imshow(
-                    img, vmin=0, vmax=15, cmap=self._lc_cmap, interpolation='none'
+                axs[0, i].imshow(
+                    img, vmin=0, vmax=15, cmap=self.lc_cmap, interpolation='none'
                 )
-                axs[i].axis('off')
+                axs[0, i].axis('off')
             elif layer == 'buildings':
+                assert mask is not None
                 img = mask[:, :, 0]
                 mask = mask[:, :, 1:]
-                axs[i].imshow(img, vmin=0, vmax=1, cmap='gray', interpolation='none')
-                axs[i].axis('off')
+                axs[0, i].imshow(img, vmin=0, vmax=1, cmap='gray', interpolation='none')
+                axs[0, i].axis('off')
             elif layer == 'prior_from_cooccurrences_101_31_no_osm_no_buildings':
+                assert mask is not None
                 img = (mask[:, :, :4] @ self.prior_color_matrix) / 255
                 mask = mask[:, :, 4:]
-                axs[i].imshow(img)
-                axs[i].axis('off')
+                axs[0, i].imshow(img)
+                axs[0, i].axis('off')
 
             if show_titles:
                 if layer == 'prior_from_cooccurrences_101_31_no_osm_no_buildings':
-                    axs[i].set_title('prior')
+                    axs[0, i].set_title('prior')
                 else:
-                    axs[i].set_title(layer)
+                    axs[0, i].set_title(layer)
             i += 1
 
         if showing_predictions:
-            axs[i].imshow(
-                predictions, vmin=0, vmax=15, cmap=self._lc_cmap, interpolation='none'
+            axs[0, i].imshow(
+                predictions, vmin=0, vmax=15, cmap=self.lc_cmap, interpolation='none'
             )
-            axs[i].axis('off')
+            axs[0, i].axis('off')
             if show_titles:
-                axs[i].set_title('Predictions')
+                axs[0, i].set_title('Predictions')
 
         if suptitle is not None:
             plt.suptitle(suptitle)

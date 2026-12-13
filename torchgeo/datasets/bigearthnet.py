@@ -139,8 +139,10 @@ class BigEarthNet(NonGeoDataset):
             'Permanent crops',
             'Pastures',
             'Complex cultivation patterns',
-            'Land principally occupied by agriculture, with significant areas of'
-            ' natural vegetation',
+            (
+                'Land principally occupied by agriculture, '
+                'with significant areas of natural vegetation'
+            ),
             'Agro-forestry areas',
             'Broad-leaved forest',
             'Coniferous forest',
@@ -175,8 +177,10 @@ class BigEarthNet(NonGeoDataset):
             'Pastures',
             'Annual crops associated with permanent crops',
             'Complex cultivation patterns',
-            'Land principally occupied by agriculture, with significant areas of'
-            ' natural vegetation',
+            (
+                'Land principally occupied by agriculture, with significant areas of'
+                ' natural vegetation'
+            ),
             'Agro-forestry areas',
             'Broad-leaved forest',
             'Coniferous forest',
@@ -278,7 +282,7 @@ class BigEarthNet(NonGeoDataset):
         num_classes: int = 19,
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new BigEarthNet dataset instance.
 
@@ -300,7 +304,7 @@ class BigEarthNet(NonGeoDataset):
         assert num_classes in [43, 19]
         self.root = root
         self.split = split
-        self.bands = bands
+        self.modality = bands
         self.num_classes = num_classes
         self.transforms = transforms
         self.download = download
@@ -367,7 +371,7 @@ class BigEarthNet(NonGeoDataset):
         Returns:
             list of file paths
         """
-        if self.bands == 'all':
+        if self.modality == 'all':
             folder_s1 = self.folders[index]['s1']
             folder_s2 = self.folders[index]['s2']
             paths_s1 = glob.glob(os.path.join(folder_s1, '*.tif'))
@@ -375,7 +379,7 @@ class BigEarthNet(NonGeoDataset):
             paths_s1 = sorted(paths_s1)
             paths_s2 = sorted(paths_s2, key=sort_sentinel2_bands)
             paths = paths_s1 + paths_s2
-        elif self.bands == 's1':
+        elif self.modality == 's1':
             folder = self.folders[index]['s1']
             paths = glob.glob(os.path.join(folder, '*.tif'))
             paths = sorted(paths)
@@ -384,7 +388,7 @@ class BigEarthNet(NonGeoDataset):
             paths = glob.glob(os.path.join(folder, '*.tif'))
             paths = sorted(paths, key=sort_sentinel2_bands)
 
-        return paths  # ty: ignore[invalid-return-type]
+        return paths
 
     def _load_image(self, index: int) -> Tensor:
         """Load a single image.
@@ -421,7 +425,7 @@ class BigEarthNet(NonGeoDataset):
         Returns:
             the target label
         """
-        if self.bands == 's2':
+        if self.modality == 's2':
             folder = self.folders[index]['s2']
         else:
             folder = self.folders[index]['s1']
@@ -444,7 +448,7 @@ class BigEarthNet(NonGeoDataset):
 
     def _verify(self) -> None:
         """Verify the integrity of the dataset."""
-        keys = ['s1', 's2'] if self.bands == 'all' else [self.bands]
+        keys = ['s1', 's2'] if self.modality == 'all' else [self.modality]
         urls = [self.metadata[k]['url'] for k in keys]
         md5s = [self.metadata[k]['md5'] for k in keys]
         filenames = [self.metadata[k]['filename'] for k in keys]
@@ -544,13 +548,13 @@ class BigEarthNet(NonGeoDataset):
 
         .. versionadded:: 0.2
         """
-        if self.bands == 's2':
+        if self.modality == 's2':
             image = np.rollaxis(sample['image'][[3, 2, 1]].numpy(), 0, 3)
             image = np.clip(image / 2000, 0, 1)
-        elif self.bands == 'all':
+        elif self.modality == 'all':
             image = np.rollaxis(sample['image'][[5, 4, 3]].numpy(), 0, 3)
             image = np.clip(image / 2000, 0, 1)
-        elif self.bands == 's1':
+        elif self.modality == 's1':
             image = sample['image'][0].numpy()
 
         label_mask = sample['label'].numpy().astype(np.bool_)
@@ -598,14 +602,14 @@ class BigEarthNetV2(NonGeoDataset):
     metadata_locs: ClassVar[dict[str, dict[str, dict[str, str]]]] = {
         's1': {
             'files': {
-                'BigEarthNet-S1.tar.gzaa': '039b9ce305fc6582b2c3d60d1573f5b7',
-                'BigEarthNet-S1.tar.gzab': 'e94f0ea165d04992ca91d8e58e82ec6d',
+                'BigEarthNet-S1.tar.gzaa': '073255325113a90cc03a68b81adeea66e27c2ad6ad986f5926935c5639386a69',
+                'BigEarthNet-S1.tar.gzab': '0b5a53fec6cd77bb7375b46370b6608bbee10d65a20bb0d26dd89765b4bf951c',
             }
         },
         's2': {
             'files': {
-                'BigEarthNet-S2.tar.gzaa': '94e8ed32065234d3ab46353d814778d1',
-                'BigEarthNet-S2.tar.gzab': '24c223d9e36166136c13b24a27debe34',
+                'BigEarthNet-S2.tar.gzaa': 'a44e4c9d8dde1affd7107640dd0070b811ca848205363f8dd8f75bebccea0ed3',
+                'BigEarthNet-S2.tar.gzab': 'e0bfe57038e07ff09add42e5bff108d221da10a6e45533fd2eb4ac05e6d90dc2',
             }
         },
         'maps': {
@@ -694,7 +698,7 @@ class BigEarthNetV2(NonGeoDataset):
         bands: Literal['s1', 's2', 'all'] = 'all',
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new BigEarthNet V2 dataset instance.
 
@@ -705,7 +709,7 @@ class BigEarthNetV2(NonGeoDataset):
             transforms: a function/transform that takes input sample and its target as
                 entry and returns a transformed version
             download: if True, download dataset and store it in the root directory
-            checksum: if True, check the MD5 of the downloaded files (may be slow)
+            checksum: if True, verify the checksum of the downloaded files (may be slow)
 
         Raises:
             DatasetNotFoundError: If dataset is not found and *download* is False.
@@ -715,7 +719,7 @@ class BigEarthNetV2(NonGeoDataset):
         assert bands in ['s1', 's2', 'all']
         self.root = root
         self.split = split
-        self.bands = bands
+        self.modality = bands
         self.transforms = transforms
         self.num_classes = 19
         self.download = download
@@ -752,7 +756,7 @@ class BigEarthNetV2(NonGeoDataset):
         """
         sample: Sample = {}
 
-        match self.bands:
+        match self.modality:
             case 's1':
                 sample['image'] = self._load_image(index, 's1')
             case 's2':
@@ -889,16 +893,16 @@ class BigEarthNetV2(NonGeoDataset):
         self._extract()
 
     def _download(self) -> None:
-        """Download the required tarball parts using the URL template and md5 sums."""
-        for key, meta in self.metadata_locs.items():
-            for fname, md5 in meta['files'].items():
+        """Download the required tarball parts using the URL template and sha256 sums."""
+        for meta in self.metadata_locs.values():
+            for fname, sha256 in meta['files'].items():
                 target_path = os.path.join(self.root, fname)
                 if not os.path.exists(target_path):
                     download_url(
                         self.url.format(fname),
                         self.root,
                         filename=fname,
-                        md5=md5 if self.checksum else None,
+                        sha256=sha256 if self.checksum else None,
                     )
 
     def _extract(self) -> None:
@@ -910,7 +914,7 @@ class BigEarthNetV2(NonGeoDataset):
         for key, meta in self.metadata_locs.items():
             if key == 'metadata':
                 continue
-            parts = [os.path.join(self.root, f) for f in meta['files'].keys()]
+            parts = [os.path.join(self.root, f) for f in meta['files']]
             concat_path = os.path.join(self.root, self.dir_file_names[key] + '.tar.gz')
             with open(concat_path, 'wb') as outfile:
                 for part in parts:
@@ -932,26 +936,26 @@ class BigEarthNetV2(NonGeoDataset):
         Returns:
             a matplotlib Figure with the rendered sample
         """
-        fig, axes = plt.subplots(1, 2 if self.bands != 'all' else 3, figsize=(12, 4))
+        fig, axes = plt.subplots(1, 2 if self.modality != 'all' else 3, figsize=(12, 4))
 
-        if self.bands in ['s2', 'all']:
-            s2_img = sample['image_s2' if self.bands == 'all' else 'image']
+        if self.modality in ['s2', 'all']:
+            s2_img = sample['image_s2' if self.modality == 'all' else 'image']
             rgb = np.rollaxis(s2_img[[3, 2, 1]].numpy(), 0, 3)
             axes[0].imshow(np.clip(rgb / 2000, 0, 1))
             if show_titles:
                 axes[0].set_title('Sentinel-2 RGB')
             axes[0].axis('off')
 
-        if self.bands in ['s1', 'all']:
-            idx = 0 if self.bands == 's1' else 1
-            s1_img = sample['image_s1' if self.bands == 'all' else 'image']
+        if self.modality in ['s1', 'all']:
+            idx = 0 if self.modality == 's1' else 1
+            s1_img = sample['image_s1' if self.modality == 'all' else 'image']
             axes[idx].imshow(s1_img[0].numpy())
             if show_titles:
                 axes[idx].set_title('Sentinel-1 VV')
             axes[idx].axis('off')
 
         # Handle mask plotting
-        mask_idx = 1 if self.bands != 'all' else 2
+        mask_idx = 1 if self.modality != 'all' else 2
         mask = sample['mask'][0].numpy()
 
         # Get unique ordinal labels from mask

@@ -7,7 +7,7 @@ import abc
 import glob
 import os
 from collections.abc import Callable
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 import einops
 import matplotlib.pyplot as plt
@@ -28,7 +28,7 @@ class LEVIRCDBase(NonGeoDataset, abc.ABC):
     .. versionadded:: 0.6
     """
 
-    splits: ClassVar[tuple[str, ...] | dict[str, dict[str, str]]]
+    splits: ClassVar[Any]
     directories = ('A', 'B', 'label')
 
     def __init__(
@@ -37,7 +37,7 @@ class LEVIRCDBase(NonGeoDataset, abc.ABC):
         split: Literal['train', 'test'] = 'train',
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new LEVIR-CD base dataset instance.
 
@@ -128,9 +128,7 @@ class LEVIRCDBase(NonGeoDataset, abc.ABC):
             array: np.typing.NDArray[np.int_] = np.array(img.convert('L'))
             tensor = torch.from_numpy(array)
             tensor = torch.clamp(tensor, min=0, max=1)
-            tensor = tensor.to(torch.long)
-            # VideoSequential requires time dimension
-            return einops.rearrange(tensor, 'h w -> () h w')
+            return tensor.to(torch.long)
 
     def plot(
         self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
@@ -164,11 +162,11 @@ class LEVIRCDBase(NonGeoDataset, abc.ABC):
         axs[0].axis('off')
         axs[1].imshow(image2)
         axs[1].axis('off')
-        axs[2].imshow(sample['mask'][0], cmap='gray', interpolation='none')
+        axs[2].imshow(sample['mask'], cmap='gray', interpolation='none')
         axs[2].axis('off')
 
         if 'prediction' in sample:
-            axs[3].imshow(sample['prediction'][0], cmap='gray', interpolation='none')
+            axs[3].imshow(sample['prediction'], cmap='gray', interpolation='none')
             axs[3].axis('off')
             if show_titles:
                 axs[3].set_title('Prediction')
@@ -276,7 +274,7 @@ class LEVIRCD(LEVIRCDBase):
 
         files = []
         for image1, image2, mask in zip(images1, images2, masks):
-            files.append(dict(image1=image1, image2=image2, mask=mask))
+            files.append({'image1': image1, 'image2': image2, 'mask': mask})
         return files
 
     def _check_integrity(self) -> bool:
@@ -286,10 +284,8 @@ class LEVIRCD(LEVIRCDBase):
             True if the dataset directories and split files are found, else False
         """
         return all(
-            [
-                os.path.exists(os.path.join(self.root, directory))
-                for directory in self.directories
-            ]
+            os.path.exists(os.path.join(self.root, directory))
+            for directory in self.directories
         )
 
     def _download(self) -> None:
@@ -361,7 +357,7 @@ class LEVIRCDPlus(LEVIRCDBase):
             image1 = os.path.join(root, self.directory, split, 'A', image)
             image2 = os.path.join(root, self.directory, split, 'B', image)
             mask = os.path.join(root, self.directory, split, 'label', image)
-            files.append(dict(image1=image1, image2=image2, mask=mask))
+            files.append({'image1': image1, 'image2': image2, 'mask': mask})
         return files
 
     def _check_integrity(self) -> bool:

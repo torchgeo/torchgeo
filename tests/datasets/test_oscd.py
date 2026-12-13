@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 import torch
-import torch.nn as nn
 from _pytest.fixtures import SubRequest
 from matplotlib import pyplot as plt
 from pytest import MonkeyPatch
+from torch import nn
 from torch.utils.data import ConcatDataset
 
 from torchgeo.datasets import OSCD, OSCD100, DatasetNotFoundError, RGBBandsMissingError
@@ -54,7 +54,7 @@ class TestOSCD:
         assert isinstance(x['image'], torch.Tensor)
         assert x['image'].ndim == 4
         assert isinstance(x['mask'], torch.Tensor)
-        assert x['mask'].ndim == 3
+        assert x['mask'].ndim == 2
 
         if dataset.bands == OSCD.rgb_bands:
             assert x['image'].shape[1] == 3

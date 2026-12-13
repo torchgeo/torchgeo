@@ -9,10 +9,10 @@ from collections.abc import Callable
 from typing import Any
 from xml.etree import ElementTree
 
-import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+from matplotlib import patches
 from matplotlib.figure import Figure
 from PIL import Image
 from torch import Tensor
@@ -39,15 +39,15 @@ def parse_pascal_voc(path: Path) -> dict[str, Any]:
     """
     et = ElementTree.parse(path)
     element = et.getroot()
-    filename = element.find('filename').text
+    filename = element.find('filename').text  # ty: ignore[missing-union-attribute]
     labels, bboxes = [], []
     for obj in element.findall('object'):
         bndbox = obj.find('bndbox')
         bbox = [
-            int(bndbox.find('xmin').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('ymin').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('xmax').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('ymax').text),  # ty: ignore[invalid-argument-type]
+            int(bndbox.find('xmin').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('ymin').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('xmax').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('ymax').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
         ]
 
         label_var = obj.find('damage')
@@ -57,7 +57,7 @@ def parse_pascal_voc(path: Path) -> dict[str, Any]:
             label = 'other'
         bboxes.append(bbox)
         labels.append(label)
-    return dict(filename=filename, bboxes=bboxes, labels=labels)
+    return {'filename': filename, 'bboxes': bboxes, 'labels': labels}
 
 
 class ForestDamage(NonGeoDataset):
@@ -103,16 +103,16 @@ class ForestDamage(NonGeoDataset):
     """
 
     classes = ('other', 'H', 'LD', 'HD')
-    url = 'https://lilablobssc.blob.core.windows.net/larch-casebearer/Data_Set_Larch_Casebearer.zip'
+    url = 'https://lilawildlife.blob.core.windows.net/lila-wildlife/larch-casebearer/Data_Set_Larch_Casebearer.zip'
     data_dir = 'Data_Set_Larch_Casebearer'
-    md5 = '907815bcc739bff89496fac8f8ce63d7'
+    sha256 = '0f98bdca8dcb5db2d7dd7bfef5e30e4f2b73bef74adba048d87d20377038e67b'
 
     def __init__(
         self,
         root: Path = 'data',
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new ForestDamage dataset instance.
 
@@ -121,7 +121,7 @@ class ForestDamage(NonGeoDataset):
             transforms: a function/transform that takes input sample and its target as
                 entry and returns a transformed version
             download: if True, download dataset and store it in the root directory
-            checksum: if True, check the MD5 of the downloaded files (may be slow)
+            checksum: if True, verify the checksum of the downloaded files (may be slow)
 
         Raises:
             DatasetNotFoundError: If dataset is not found and *download* is False.
@@ -184,7 +184,7 @@ class ForestDamage(NonGeoDataset):
         )
 
         files = [
-            dict(image=image, annotation=annotation)
+            {'image': image, 'annotation': annotation}
             for image, annotation in zip(images, annotations)
         ]
 
@@ -230,7 +230,7 @@ class ForestDamage(NonGeoDataset):
 
         filepath = os.path.join(self.root, f'{self.data_dir}.zip')
         if os.path.isfile(filepath):
-            if self.checksum and not check_integrity(filepath, self.md5):
+            if self.checksum and not check_integrity(filepath, sha256=self.sha256):
                 raise RuntimeError('Dataset found, but corrupted.')
             extract_archive(filepath)
             return
@@ -248,7 +248,7 @@ class ForestDamage(NonGeoDataset):
             self.url,
             self.root,
             filename=self.data_dir + '.zip',
-            md5=self.md5 if self.checksum else None,
+            sha256=self.sha256 if self.checksum else None,
         )
 
     def plot(

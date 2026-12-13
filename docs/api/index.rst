@@ -3,13 +3,30 @@ API Reference
 
 Complete API documentation for all TorchGeo modules.
 
+PyTorch API
+-----------
+
+Low-level API for maximum flexibility.
+
 .. toctree::
    :maxdepth: 2
 
-   datamodules
    datasets
    losses
    models
    samplers
-   trainers
    transforms
+
+Lightning API
+-------------
+
+High-level abstractions for easy experimentation.
+
+.. toctree::
+   :maxdepth: 2
+
+   callbacks
+   datamodules
+   metrics
+   profilers
+   tasks

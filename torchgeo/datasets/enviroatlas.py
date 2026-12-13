@@ -14,8 +14,8 @@ import pandas as pd
 import pyproj
 import rasterio
 import rasterio.mask
+import shapely
 import shapely.geometry
-import shapely.ops
 import torch
 from matplotlib.colors import ListedColormap
 from matplotlib.figure import Figure
@@ -36,13 +36,13 @@ class EnviroAtlas(GeoDataset):
     EPA EnviroAtlas dataset, and high-resolution land cover prior layers.
 
     This dataset was organized to accompany the 2022 paper, `"Resolving label
-    uncertainty with implicit generative models"
-    <https://openreview.net/forum?id=AEa_UepnMDX>`_. More details can be found at
+    uncertainty with implicit posterior models"
+    <https://arxiv.org/abs/2202.14000>`_. More details can be found at
     https://github.com/estherrolf/implicit-posterior.
 
     If you use this dataset in your research, please cite the following paper:
 
-    * https://openreview.net/forum?id=AEa_UepnMDX
+    * https://arxiv.org/abs/2202.14000
 
     .. versionadded:: 0.3
     """
@@ -260,7 +260,7 @@ class EnviroAtlas(GeoDataset):
         prior_as_input: bool = False,
         cache: bool = True,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new Dataset instance.
 
@@ -284,7 +284,7 @@ class EnviroAtlas(GeoDataset):
         """
         for split in splits:
             assert split in self.splits
-        assert all([layer in self.valid_layers for layer in layers])
+        assert all(layer in self.valid_layers for layer in layers)
         self.root = root
         self.layers = layers
         self.transforms = transforms
@@ -309,7 +309,7 @@ class EnviroAtlas(GeoDataset):
         gdf['prior'] = gdf['naip'].replace('a_naip', 'prior_from_cooccurrences_101_31')
         datetimes = [(mint, maxt)] * len(gdf)
         index = pd.IntervalIndex.from_tuples(datetimes, closed='both', name='datetime')
-        gdf.set_index(index, inplace=True)
+        gdf = gdf.set_index(index)
         self.index = gdf
 
     def __getitem__(self, index: GeoSlice) -> Sample:
@@ -357,8 +357,8 @@ class EnviroAtlas(GeoDataset):
                     dst_crs = f.crs.to_string().lower()
 
                     if query_geom_transformed is None:
-                        query_box_transformed = shapely.ops.transform(
-                            self.p_transformers[dst_crs], query_box
+                        query_box_transformed = shapely.transform(
+                            query_box, self.p_transformers[dst_crs], interleaved=False
                         ).envelope
                         query_geom_transformed = shapely.geometry.mapping(
                             query_box_transformed

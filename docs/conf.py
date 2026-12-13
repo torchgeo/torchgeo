@@ -37,6 +37,7 @@ release = torchgeo.__version__
 extensions = [
     'myst_parser',
     'sphinx.ext.autodoc',
+    'sphinx.ext.autosummary',
     'sphinx.ext.intersphinx',
     'sphinx.ext.mathjax',
     'sphinx.ext.napoleon',
@@ -50,19 +51,20 @@ extensions = [
 # This pattern also affects html_static_path and html_extra_path.
 exclude_patterns = ['_build']
 
-# Sphinx 5.3+ required to allow section titles inside autodoc class docstrings
-# https://github.com/sphinx-doc/sphinx/pull/10887
-needs_sphinx = '5.3'
+# Sphinx 8.0+ required by pydata-sphinx-theme 0.18.0+
+needs_sphinx = '8.0'
 
 nitpicky = True
 nitpick_ignore = [
     # Undocumented classes
+    ('py:class', 'affine.Affine'),
     ('py:class', 'kornia.augmentation._2d.intensity.base.IntensityAugmentationBase2D'),
     ('py:class', 'kornia.augmentation._3d.geometric.base.GeometricAugmentationBase3D'),
     ('py:class', 'kornia.augmentation.base._AugmentationBase'),
     ('py:class', 'lightning.pytorch.utilities.types.LRSchedulerConfig'),
     ('py:class', 'lightning.pytorch.utilities.types.OptimizerConfig'),
     ('py:class', 'lightning.pytorch.utilities.types.OptimizerLRSchedulerConfig'),
+    ('py:class', 'numpy._typing._array_like.NDArray'),
     ('py:class', 'numpy.uint8'),
     ('py:class', 'segmentation_models_pytorch.base.model.SegmentationModel'),
     ('py:class', 'timm.models.resnet.ResNet'),
@@ -73,7 +75,6 @@ nitpick_ignore = [
     ('py:class', 'torchvision.models.swin_transformer.SwinTransformer'),
     # Internal type aliases we don't yet want to expose
     ('py:class', 'torchgeo.datasets.openstreetmap.OSMClassConfig'),
-    ('py:class', 'torchgeo.datasets.skyscript.CaptionSample'),
 ]
 
 
@@ -85,7 +86,7 @@ html_theme = 'pydata_sphinx_theme'
 
 # Define the version we use for matching in the version switcher.
 version_match = os.environ.get('READTHEDOCS_VERSION')
-json_url = 'https://torchgeo.readthedocs.io/en/latest/_static/switcher.json'
+json_url = 'https://docs.torchgeo.org/en/latest/_static/switcher.json'
 
 # If READTHEDOCS_VERSION doesn't exist, we're not on RTD
 # If it is an integer, we're in a PR build and the version isn't correct.
@@ -128,6 +129,11 @@ html_theme_options = {
             'url': 'https://www.youtube.com/@TorchGeo',
             'icon': 'fa-brands fa-youtube',
         },
+        {
+            'name': 'Hugging Face',
+            'url': 'https://huggingface.co/torchgeo',
+            'icon': 'fa-brands fa-hugging-face',
+        },
     ],
     'analytics': {'google_analytics_id': 'UA-209075005-1'},
     'logo': {
@@ -144,6 +150,43 @@ html_favicon = os.path.join('_static', 'logo', 'favicon.ico')
 
 html_static_path = ['_static']
 html_css_files = ['custom.css']
+
+# -- Options for linkcheck output -------------------------------------------------
+
+# Expected redirects
+linkcheck_allowed_redirects = {
+    'https://badge.fury.io/.*': '.*',
+    'https://doi.org/.*': '.*',
+    'https://hf.co/.*': 'https://huggingface.co/.*',
+    '.*': 'https://img.shields.io/.*',
+}
+
+# Expected missing anchors
+linkcheck_anchors_ignore_for_url = [
+    'https://docs.pytorch.org/.*',
+    'https://github.com/.*',
+]
+
+# URLs that require login or block bots
+linkcheck_ignore = [
+    'https://ai.meta.com/.*',
+    'https://code.earthengine.google.com/.*',
+    'https://console.cloud.google.com/.*',
+    'https://dl.acm.org/.*',
+    'https://esaopenarchive.org/.*',
+    'https://github.com/login',
+    'https://localhost:6006',
+    'https://medium.com/.*',
+    'https://www.gbif.org/.*',
+    'https://www.grss-ieee.org/.*',
+    'https://www.mdpi.com/.*',
+    'https://www.researchgate.net/.*',
+    'https://www.sciencedirect.com/.*',
+    'https://www.tandfonline.com/.*',
+    'https://www.youtube.com/.*',
+    'https://.*.onlinelibrary.wiley.com/.*',
+    'https://.*.slack.com/.*',
+]
 
 # -- Extension configuration -------------------------------------------------
 
@@ -173,13 +216,14 @@ intersphinx_mapping = {
     'shapely': ('https://shapely.readthedocs.io/en/stable/', None),
     'sklearn': ('https://scikit-learn.org/stable/', None),
     'timm': ('https://huggingface.co/docs/timm/main/en/', None),
+    'tokenizers': ('https://huggingface.co/docs/tokenizers/v0.23.3/en/', None),
     'torch': ('https://docs.pytorch.org/docs/stable/', None),
     'torchmetrics': ('https://lightning.ai/docs/torchmetrics/stable/', None),
     'torchvision': ('https://docs.pytorch.org/vision/stable/', None),
 }
 
 # myst-parser
-suppress_warnings = ['myst.header']
+suppress_warnings = ['myst.header', 'ref.ref']
 
 # nbsphinx
 nbsphinx_execute = 'never'
@@ -216,7 +260,7 @@ def linkcode_resolve(domain: str, info: dict[str, str]) -> str | None:
         if sourcefile is None:
             return None
         source, lineno = inspect.getsource(obj), inspect.getsourcelines(obj)[1]
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
     # Make path relative to the repo root

@@ -1,4 +1,7 @@
 # TorchGeo modules
+callbacks:
+  - changed-files:
+      - any-glob-to-any-file: 'torchgeo/callbacks/**'
 datamodules:
   - changed-files:
       - any-glob-to-any-file: 'torchgeo/datamodules/**'
@@ -8,15 +11,21 @@ datasets:
 losses:
   - changed-files:
       - any-glob-to-any-file: 'torchgeo/losses/**'
+metrics:
+  - changed-files:
+      - any-glob-to-any-file: 'torchgeo/metrics/**'
 models:
   - changed-files:
       - any-glob-to-any-file: 'torchgeo/models/**'
+profilers:
+  - changed-files:
+      - any-glob-to-any-file: 'torchgeo/profilers/**'
 samplers:
   - changed-files:
       - any-glob-to-any-file: 'torchgeo/samplers/**'
-trainers:
+tasks:
   - changed-files:
-      - any-glob-to-any-file: 'torchgeo/trainers/**'
+      - any-glob-to-any-file: 'torchgeo/tasks/**'
 transforms:
   - changed-files:
       - any-glob-to-any-file: 'torchgeo/transforms/**'

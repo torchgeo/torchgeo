@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 import torch
-import torch.nn as nn
 from pytest import MonkeyPatch
+from torch import nn
 
 from torchgeo.datasets import (
     CDL,
@@ -41,7 +41,7 @@ class TestCDL:
 
     def test_classes(self) -> None:
         root = os.path.join('tests', 'data', 'cdl')
-        classes = list(CDL.cmap.keys())[:5]
+        classes = list(CDL.valid_classes)[:5]
         ds = CDL(root, years=[2023], classes=classes)
         sample = ds[ds.bounds]
         mask = sample['mask']
@@ -56,8 +56,9 @@ class TestCDL:
         assert isinstance(ds, UnionDataset)
 
     def test_full_year(self, dataset: CDL) -> None:
-        time = pd.Timestamp(2023, 6, 1)
-        index = (dataset.bounds[0], dataset.bounds[1], slice(time, time))
+        tmin = pd.Timestamp(2023, 1, 1)
+        tmax = pd.Timestamp(2023, 12, 31)
+        index = (dataset.bounds[0], dataset.bounds[1], slice(tmin, tmax))
         dataset[index]
 
     def test_already_extracted(self, dataset: CDL) -> None:

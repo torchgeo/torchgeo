@@ -7,9 +7,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pytest
 import torch
-import torch.nn as nn
 from _pytest.fixtures import SubRequest
 from pytest import MonkeyPatch
+from torch import nn
 
 from torchgeo.datasets import ChaBuD, DatasetNotFoundError
 
@@ -46,7 +46,7 @@ class TestChaBuD:
             assert x['image'].shape[:2] == (2, 12)
 
         # Mask tests:
-        assert x['mask'].ndim == 3
+        assert x['mask'].ndim == 2
 
     def test_len(self, dataset: ChaBuD) -> None:
         assert len(dataset) == 4

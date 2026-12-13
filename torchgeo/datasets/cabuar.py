@@ -89,7 +89,7 @@ class CaBuAr(NonGeoDataset):
         bands: tuple[str, ...] = all_bands,
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
-        checksum: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new CaBuAr dataset instance.
 
@@ -168,7 +168,7 @@ class CaBuAr(NonGeoDataset):
         uuids = []
         with h5py.File(self.filepath, 'r') as f:
             for k, v in f.items():
-                if v.attrs['fold'] in self.folds[self.split] and 'pre_fire' in v.keys():
+                if v.attrs['fold'] in self.folds[self.split] and 'pre_fire' in v:
                     uuids.append(k)
         return sorted(uuids)
 
@@ -210,9 +210,7 @@ class CaBuAr(NonGeoDataset):
             array = f[uuid]['mask'][:].astype(np.int32).squeeze(axis=-1)
 
         tensor = torch.from_numpy(array)
-        tensor = tensor.to(torch.long)
-        # VideoSequential requires time dimension
-        return einops.rearrange(tensor, 'h w -> () h w')
+        return tensor.to(torch.long)
 
     def _verify(self) -> None:
         """Verify the integrity of the dataset."""
@@ -264,7 +262,7 @@ class CaBuAr(NonGeoDataset):
             else:
                 raise ValueError("Dataset doesn't contain some of the RGB bands")
 
-        mask = sample['mask'][0]
+        mask = sample['mask']
         image_pre = sample['image'][0][rgb_indices]
         image_post = sample['image'][1][rgb_indices]
         image_pre = quantile_normalization(image_pre)
@@ -274,7 +272,7 @@ class CaBuAr(NonGeoDataset):
 
         showing_predictions = 'prediction' in sample
         if showing_predictions:
-            prediction = sample['prediction'][0]
+            prediction = sample['prediction']
             ncols += 1
 
         fig, axs = plt.subplots(nrows=1, ncols=ncols, figsize=(ncols * 5, 10))

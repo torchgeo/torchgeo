@@ -116,6 +116,7 @@ class OpenStreetMap(VectorDataset):
 
         Raises:
             DatasetNotFoundError: if dataset is not found and download is False
+            TypeError: if invalid class configuration
             ValueError: if invalid class configuration
         """
         self._validate_classes(classes)
@@ -152,21 +153,22 @@ class OpenStreetMap(VectorDataset):
                 with 'name' (str) and 'selector' (list[dict[str, str | list[str]]]) keys.
 
         Raises:
+            TypeError: if classes configuration is invalid
             ValueError: if classes configuration is invalid
         """
         if not isinstance(classes, list) or not classes:
-            raise ValueError('classes must be a non-empty list')
+            raise TypeError('classes must be a non-empty list')
 
         for i, class_def in enumerate(classes):
             if not isinstance(class_def, dict):
-                raise ValueError(f'Class {i} must be a dictionary')
+                raise TypeError(f'Class {i} must be a dictionary')
             if 'name' not in class_def or 'selector' not in class_def:
                 raise ValueError(f'Class {i} must have "name" and "selector" keys')
             if not isinstance(class_def['selector'], list):
-                raise ValueError(f'Class {i} selector must be a list')
+                raise TypeError(f'Class {i} selector must be a list')
             for j, selector in enumerate(class_def['selector']):
                 if not isinstance(selector, dict):
-                    raise ValueError(f'Class {i} selector {j} must be a dictionary')
+                    raise TypeError(f'Class {i} selector {j} must be a dictionary')
 
     def _get_data_filename(self) -> pathlib.Path:
         """Get the filename for the cached data file.
@@ -269,7 +271,7 @@ class OpenStreetMap(VectorDataset):
 
             except ValueError:
                 raise
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 last_exception = e
                 continue
 
@@ -329,21 +331,18 @@ class OpenStreetMap(VectorDataset):
                 if lat is not None and lon is not None:
                     return shapely.Point(lon, lat)
 
-            elif element_type in ('way', 'relation'):
-                if 'geometry' in element:
-                    coords = [
-                        (node['lon'], node['lat']) for node in element['geometry']
-                    ]
-                    if len(coords) >= 2:
-                        tags = element.get('tags', {})
-                        is_area = tags.get('area') == 'yes' or (
-                            len(coords) >= 4 and coords[0] == coords[-1]
-                        )
-                        return (
-                            shapely.Polygon(coords)
-                            if is_area
-                            else shapely.LineString(coords)
-                        )
+            elif element_type in ('way', 'relation') and 'geometry' in element:
+                coords = [(node['lon'], node['lat']) for node in element['geometry']]
+                if len(coords) >= 2:
+                    tags = element.get('tags', {})
+                    is_area = tags.get('area') == 'yes' or (
+                        len(coords) >= 4 and coords[0] == coords[-1]
+                    )
+                    return (
+                        shapely.Polygon(coords)
+                        if is_area
+                        else shapely.LineString(coords)
+                    )
 
         return None
 

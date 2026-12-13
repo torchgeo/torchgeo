@@ -78,14 +78,19 @@ _sentinel2_rgb_bands = ['B4', 'B3', 'B2']
 # https://github.com/zhu-xlab/SSL4EO-S12/blob/main/src/download_data/convert_rgb.py
 _sentinel1_grd_bands = ['VV', 'VH']
 
-# https://github.com/zhu-xlab/DeCUR/blob/f190e9a3895ef645c005c8c2fce287ffa5a937e3/src/transfer_classification_BE/linear_BE_resnet.py#L286
-# Normalization by channel-wise band statistics
+# SSL4EO-S12 scales each dB band to [0, 1] over mean ± 2 std and clips:
+# https://github.com/zhu-xlab/SSL4EO-S12/blob/2156913c5d8e5a2c572a5b000f0d5eaed6fc3192/src/benchmark/pretrain_ssl/datasets/SSL4EO/ssl4eo_dataset.py#L36-L40
 _mean_s1 = [-12.59, -20.26]
 _std_s1 = [5.26, 5.91]
 _ssl4eo_s12_transforms_s1 = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
-    T.Normalize(mean=_mean_s1, std=_std_s1, inplace=True),
+    T.Normalize(
+        mean=[m - 2 * s for m, s in zip(_mean_s1, _std_s1)],
+        std=[4 * s for s in _std_s1],
+        inplace=True,
+    ),
+    T.Lambda(nn.Hardtanh(0.0, 1.0)),
 )
 
 # https://github.com/zhu-xlab/SSL4EO-S12/blob/d2868adfada65e40910bfcedfc49bc3b20df2248/src/benchmark/transfer_classification/linear_BE_moco.py#L167
@@ -127,10 +132,18 @@ _std_s2 = [
     1340.0,
     1142.9,
 ]
+
+# SoftCon scales each band to [0, 1] over mean ± 2 std and clips:
+# https://github.com/zhu-xlab/softcon/blob/b687e46cd25750a852e13d5e029e331feb231639/README.md#data-normalization
 _ssl4eo_s12_transforms_s2_stats = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
-    T.Normalize(mean=_mean_s2, std=_std_s2, inplace=True),
+    T.Normalize(
+        mean=[m - 2 * s for m, s in zip(_mean_s2, _std_s2)],
+        std=[4 * s for s in _std_s2],
+        inplace=True,
+    ),
+    T.Lambda(nn.Hardtanh(0, 1)),
 )
 
 # Normalization only available for RGB dataset, defined here:
@@ -153,7 +166,7 @@ _seco_transforms = nn.Sequential(
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/pretraining/pretrain_seco_3heads.py#L140
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/downstream_tasks/test_modules/secoeco_test_module.py#L28
 _seco_eco_transforms = nn.Sequential(
-    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[10000.0], inplace=True)
+    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[255.0], inplace=True)
 )
 
 
@@ -449,7 +462,7 @@ class ResNet50_Weights(WeightsEnum):
         meta={
             'dataset': 'SSL4EO-L',
             'in_chans': 6,
-            'model': 'resnet18',
+            'model': 'resnet50',
             'publication': 'https://arxiv.org/abs/2306.09424',
             'repo': 'https://github.com/torchgeo/torchgeo',
             'ssl_method': 'moco',
@@ -463,7 +476,7 @@ class ResNet50_Weights(WeightsEnum):
         meta={
             'dataset': 'SSL4EO-L',
             'in_chans': 6,
-            'model': 'resnet18',
+            'model': 'resnet50',
             'publication': 'https://arxiv.org/abs/2306.09424',
             'repo': 'https://github.com/torchgeo/torchgeo',
             'ssl_method': 'simclr',
@@ -680,7 +693,7 @@ class ResNet50_Weights(WeightsEnum):
     )
 
     SENTINEL2_ALL_SECO_ECO = Weights(
-        url='https://hf.co/torchgeo/seco-eco/resolve/aea279ea46572cfca5876ac1f9d8d8595fcdeb3b/resnet50_sentinel2_all_seco_eco-90ec322f.pth',
+        url='https://hf.co/torchgeo/seco-eco/resolve/3ede08c40f70534eb1132057ee338b99e54319f0/resnet50_sentinel2_all_seco_eco-a273eb78.pth',
         transforms=_seco_eco_transforms,
         meta={
             'dataset': 'SSL4Eco Dataset',
@@ -707,7 +720,7 @@ class ResNet50_Weights(WeightsEnum):
     )
 
     SENTINEL2_ALL_NDVI_SECO_ECO = Weights(
-        url='https://hf.co/torchgeo/seco-eco-ndvi/resolve/44fae184c63b73e15a32be816e023957dc4c56c1/resnet50_sentinel2_all_ndvi_seco_eco-65292b83.pth',
+        url='https://hf.co/torchgeo/seco-eco-ndvi/resolve/134eb071d078874edf4c70cb6c4ea62dbe924190/resnet50_sentinel2_all_ndvi_seco_eco-3a74b167.pth',
         transforms=_seco_eco_transforms,
         meta={
             'dataset': 'SSL4Eco Dataset',
@@ -816,7 +829,7 @@ class ResNet152_Weights(WeightsEnum):
         meta={
             'dataset': 'SatlasPretrain',
             'in_chans': 9,
-            'model': 'resnet50',
+            'model': 'resnet152',
             'publication': 'https://arxiv.org/abs/2211.15660',
             'repo': 'https://github.com/allenai/satlaspretrain_models',
             'bands': _satlas_sentinel2_bands,
@@ -829,7 +842,7 @@ class ResNet152_Weights(WeightsEnum):
         meta={
             'dataset': 'SatlasPretrain',
             'in_chans': 3,
-            'model': 'resnet50',
+            'model': 'resnet152',
             'publication': 'https://arxiv.org/abs/2211.15660',
             'repo': 'https://github.com/allenai/satlaspretrain_models',
             'bands': _satlas_bands,
@@ -842,7 +855,7 @@ class ResNet152_Weights(WeightsEnum):
         meta={
             'dataset': 'SatlasPretrain',
             'in_chans': 9,
-            'model': 'resnet50',
+            'model': 'resnet152',
             'publication': 'https://arxiv.org/abs/2211.15660',
             'repo': 'https://github.com/allenai/satlaspretrain_models',
             'bands': _satlas_sentinel2_bands,
@@ -855,7 +868,7 @@ class ResNet152_Weights(WeightsEnum):
         meta={
             'dataset': 'SatlasPretrain',
             'in_chans': 3,
-            'model': 'resnet50',
+            'model': 'resnet152',
             'publication': 'https://arxiv.org/abs/2211.15660',
             'repo': 'https://github.com/allenai/satlaspretrain_models',
             'bands': _satlas_bands,
@@ -889,7 +902,8 @@ def resnet18(
 
     if weights:
         missing_keys, unexpected_keys = model.load_state_dict(
-            weights.get_state_dict(progress=True), strict=False
+            weights.get_state_dict(progress=True, check_hash=True, weights_only=True),
+            strict=False,
         )
         assert set(missing_keys) <= {'fc.weight', 'fc.bias'}
         assert set(unexpected_keys) <= {'fc.weight', 'fc.bias'}
@@ -924,7 +938,8 @@ def resnet50(
 
     if weights:
         missing_keys, unexpected_keys = model.load_state_dict(
-            weights.get_state_dict(progress=True), strict=False
+            weights.get_state_dict(progress=True, check_hash=True, weights_only=True),
+            strict=False,
         )
         assert set(missing_keys) <= {'fc.weight', 'fc.bias'}
         # used when features_only = True
@@ -959,7 +974,8 @@ def resnet152(
 
     if weights:
         missing_keys, unexpected_keys = model.load_state_dict(
-            weights.get_state_dict(progress=True), strict=False
+            weights.get_state_dict(progress=True, check_hash=True, weights_only=True),
+            strict=False,
         )
         assert set(missing_keys) <= {'fc.weight', 'fc.bias'}
         # used when features_only = True
