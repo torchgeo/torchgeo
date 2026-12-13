@@ -8,6 +8,9 @@ from torch import nn
 
 
 class TempCNN(nn.Module):
+    """Temporal convolutional neural network (TempCNN).
+    .. versionadded:: 0.11
+    """
     def __init__(
         self,
         input_size: int,
@@ -17,6 +20,16 @@ class TempCNN(nn.Module):
         kernel_size: int = 3,
         pool_size: int = 8,
     ) -> None:
+        """Initialize a new TempCNN model.
+
+        Args:
+            input_size: The number of features in the input.
+            hidden_size: The number of features in the hidden state.
+            output_sequence_len: The steps of predictions.
+            num_layers: The number of convolutional layers. Default to 2.
+            kernel_size: The size of the convolutional kernel. Default to 3 (3x3).
+            pool_size: Output length of the adaptive average pooling. Defaults to 8.
+        """
         super().__init__()
 
         self.input_size = input_size
@@ -24,14 +37,6 @@ class TempCNN(nn.Module):
 
         layers = []
         in_channels = input_size
-
-        """ parameters test before convolution """
-        if input_size <= 0:
-            raise ValueError('input_size must be positive')
-        if hidden_size <= 0:
-            raise ValueError('hidden_size must be positive')
-        if num_layers <= 0:
-            raise ValueError('num_layers must be positive')
 
         for _ in range(num_layers):
             layers.append(
@@ -52,15 +57,16 @@ class TempCNN(nn.Module):
         self.fc = nn.Linear(hidden_size * pool_size, output_sequence_len * input_size)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        batch_size = x.size(0)
+        """Forward pass of the model.
+        
+        Args: 
+            x: Input tensor of shape (batch_size, sequence_length, input_size).
 
-        """ parameters test before forward propagation """
-        if x.ndim != 3:
-            raise ValueError('Expected input shape (B, T, C)')
-        if x.size(1) == 0:
-            raise ValueError('Sequence must be nonempty')
-        if x.size(2) != self.input_size:
-            raise ValueError('Incorrect feature dimension')
+        Returns:
+            Predicted tensor of shape
+            (batch_size, output_sequence_len, input_size).
+        """
+        batch_size = x.size(0)
 
         x = x.transpose(1, 2)
         x = self.conv(x)
