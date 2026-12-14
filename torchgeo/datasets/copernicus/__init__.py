@@ -3,7 +3,7 @@
 
 """Copernicus-Bench datasets."""
 
-from typing import Any, ClassVar, Literal
+from typing import Any, Literal
 
 from ..geo import NonGeoDataset
 from ..utils import Sample
