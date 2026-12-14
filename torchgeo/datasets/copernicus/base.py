@@ -197,3 +197,104 @@ class CopernicusBenchBase(NonGeoDataset, ABC):
         """Download the dataset."""
         sha256 = self.sha256 if self.checksum else None
         download_and_extract_archive(self.url, self.root, sha256=sha256)
+
+    def plot(
+        self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
+    ) -> Figure:
+        """Plot a sample from the dataset.
+
+        Args:
+            sample: A sample returned by :meth:`NonGeoDataset.__getitem__`.
+            show_titles: Flag indicating whether to show titles above each panel.
+            suptitle: Optional string to use as a suptitle.
+
+        Returns:
+            A matplotlib Figure with the rendered sample.
+
+        Raises:
+            RGBBandsMissingError: If *bands* does not include all RGB bands.
+        """
+        rgb_indices = []
+        for band in self.rgb_bands:
+            if band in self.bands:
+                rgb_indices.append(self.bands.index(band))
+            else:
+                raise RGBBandsMissingError()
+
+        # Static -> time series
+        images = sample['image']
+        if sample['image'].dim() == 3:
+            images = torch.unsqueeze(images, dim=0)
+
+        ncols = len(images)
+        if 'mask' in sample:
+            ncols += 1
+            if 'prediction' in sample:
+                ncols += 1
+
+        fig, ax = plt.subplots(ncols=ncols, squeeze=False)
+
+        # Label
+        title = 'Image'
+        if 'label' in sample:
+            if sample['label'].dim() == 0:
+                # Multiclass classification
+                label = self.classes[int(sample['label'].item())]
+                if 'prediction' in sample:
+                    prediction = self.classes[int(sample['prediction'].item())]
+            else:
+                # Multilabel classification
+                label = sample['label'].numpy().nonzero()[0]
+                if 'prediction' in sample:
+                    prediction = sample['prediction'].numpy().nonzero()[0]
+
+            title = f'Label: {label}'
+            if 'prediction' in sample:
+                title += f'\nPrediction: {prediction}'
+
+        # Image
+        images = images[:, rgb_indices]
+        if set(self.rgb_bands) <= {'VV', 'VH', 'HH', 'HV'}:
+            # SAR
+            vv = images[:, 0]
+            vh = images[:, 1]
+            images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
+            images = quantile_normalization(images)
+
+        images = quantile_normalization(images)
+        images = rearrange(images, 't c h w -> t h w c')
+        for i in range(len(images)):
+            ax[0, i].imshow(images[i])
+            ax[0, i].axis('off')
+            if show_titles:
+                ax[0, i].set_title(title)
+
+        # Mask
+        if 'mask' in sample:
+            kwargs: dict[str, Any] = {'cmap': self.cmap}
+            if self.classes:
+                # Semantic segmentation
+                kwargs |= {
+                    'vmin': 0,
+                    'vmax': len(self.classes) - 1,
+                    'interpolation': 'none',
+                }
+            mask = sample['mask']
+            ax[0, i + 1].imshow(mask, **kwargs)
+            ax[0, i + 1].axis('off')
+            if show_titles:
+                ax[0, i + 1].set_title('Mask')
+
+            if 'prediction' in sample:
+                prediction = sample['prediction']
+                ax[0, i + 2].imshow(prediction, **kwargs)
+                ax[0, i + 2].axis('off')
+                if show_titles:
+                    ax[0, i + 2].set_title('Prediction')
+
+        if suptitle is not None:
+            fig.suptitle(suptitle)
+
+        fig.tight_layout()
+
+        return fig
