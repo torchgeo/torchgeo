@@ -5,6 +5,8 @@
 
 from typing import Any, Literal
 
+from matplotlib.figure import Figure
+
 from ..geo import NonGeoDataset
 from ..utils import Sample
 from .aq_no2_s5p import CopernicusBenchAQNO2S5P
@@ -110,10 +112,6 @@ class CopernicusBench(NonGeoDataset):
         """
         self.name = name
         self.dataset: CopernicusBenchBase = DATASET_REGISTRY[name](*args, **kwargs)
-        self.rgb_bands = self.dataset.rgb_bands
-        self.bands = self.dataset.bands
-        self.classes = self.dataset.classes
-        self.cmap = self.dataset.cmap
 
     def __len__(self) -> int:
         """Return the length of the dataset.
@@ -137,3 +135,9 @@ class CopernicusBench(NonGeoDataset):
     def __getattr__(self, name: str) -> Any:
         """Wrapper around dataset object."""
         return getattr(self.dataset, name)
+
+    def plot(
+        self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
+    ) -> Figure:
+        """Wrapper around dataset object."""
+        return self.dataset.plot(sample, show_titles, suptitle)
