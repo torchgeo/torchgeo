@@ -55,17 +55,16 @@ class PlottingMixin:
 
         .. versionadded:: 0.11
         """
-
         rgb_indices = []
-
         for band in self.rgb_bands:
             if band in self.bands:
                 rgb_indices.append(self.bands.index(band))
             else:
                 raise RGBBandsMissingError()
 
+        # Static -> time series
         images = sample['image']
-        if images.dim() == 3:
+        if sample['image'].dim() == 3:
             images = torch.unsqueeze(images, dim=0)
 
         ncols = len(images)
@@ -95,16 +94,13 @@ class PlottingMixin:
                 title += f'\nPrediction: {prediction}'
 
         # Image
-        if self.rgb_bands:
-            images = images[:, rgb_indices]
-            if set(self.rgb_bands) <= {'VV', 'VH', 'HH', 'HV'}:
-                # SAR
-                vv = images[:, 0]
-                vh = images[:, 1]
-                images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
-
-        else:
-            images = images[:, :3]
+        images = images[:, rgb_indices]
+        if set(self.rgb_bands) <= {'VV', 'VH', 'HH', 'HV'}:
+            # SAR
+            vv = images[:, 0]
+            vh = images[:, 1]
+            images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
+            images = quantile_normalization(images)
 
         images = quantile_normalization(images)
         images = rearrange(images, 't c h w -> t h w c')
