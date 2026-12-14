@@ -31,11 +31,11 @@ class PlottingMixin:
     #: Subset of *all_bands* selected by user.
     bands: Sequence[str]
 
-    #: Names of classes for classification and semantic segmentation datasets.
-    classes: Sequence[str] = ()
-
     #: Color map for the dataset
     cmap: str | Colormap | None = None
+
+    #: Names of classes for classification and semantic segmentation datasets.
+    classes: Sequence[str] = ()
 
     def plot(
         self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
