@@ -93,8 +93,6 @@ class PLANTEUR(NonGeoDataset):
         / 255
     )
     directory = 'PLANTEUR'
-    # See https://github.com/allenai/planteur-benchmark/blob/main/documentation/planteur-documentation.md
-    # for a comprehensive list of available data
     prefix: ClassVar[dict[str, str]] = {
         # raw RS data (as numpy)
         's2': os.path.join('DATA_S2', 'S2_'),
@@ -112,8 +110,10 @@ class PLANTEUR(NonGeoDataset):
         'instance': os.path.join(
             'INSTANCE_ANNOTATIONS', 'INSTANCES_'
         ),  # parcel/instance id
-        # NB: other available but not mapped: instance zones and heatmap, embeddings, few shot pixels splits,
-        # island based split, class balanced targets
+        # NB: other available but not mapped: instance zones and heatmap, embeddings,
+        # few shot pixels splits, island based split, class balanced targets
+        # See https://github.com/allenai/planteur-benchmark/blob/main/documentation/planteur-documentation.md
+        # for a comprehensive list of available data
     }
     s2_bands: ClassVar[tuple[str, ...]] = (
         'B02',
@@ -169,6 +169,7 @@ class PLANTEUR(NonGeoDataset):
         root: Path = 'data',
         folds: Sequence[int] = (1, 4, 5),
         bands: Sequence[str] = s2_bands,
+        norm: bool = True,
         mode: Literal['semantic', 'instance'] = 'semantic',
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
@@ -182,6 +183,8 @@ class PLANTEUR(NonGeoDataset):
             bands: sequence of band names to load. Must be a non-empty subset of
                 ``s2_bands``, ``s1_bands``, ``ls_bands``, or ``ls_pan_bands``. All bands
                  must come from the same sensor. Defaults to all S2 bands.
+            norm: if true, images are standardised using pre-computed channel-wise means
+                and standard deviations estimated on the train fold.
             mode: load semantic (semantic) or instance (instance) annotations
             transforms: a function/transform that takes input sample and its target as
                 entry and returns a transformed version
@@ -215,16 +218,16 @@ class PLANTEUR(NonGeoDataset):
             all_bands = self.ls_pan_bands
         else:
             raise ValueError(
-                f'bands must be a subset of s2_bands, s1_bands, ls_bands or ls_pan_bands; got {bands}'
+                f'bands must be a subset of one of s2_bands, s1_bands, ls_bands or ls_pan_bands - got {bands}'
             )
         self.bands = tuple(bands)
-        self.band_indices = [all_bands.index(b) for b in self.bands]
+        self.band_indices = np.array([all_bands.index(b) for b in self.bands])
 
         self.root = root
         self.folds = folds
+        self.norm = norm
         self.transforms = transforms
         self._verify(download)
-        self._train_band_statistics = {}
         self.files = self._load_files()
 
     def __getitem__(self, index: int) -> Sample:
@@ -268,6 +271,12 @@ class PLANTEUR(NonGeoDataset):
         """
         path = self.files[index][self.image_key]
         array = np.load(path)[:, self.band_indices, :, :]
+
+        if self.norm:
+            array = (
+                array - self._train_mean_per_band[None, :, None, None]
+            ) / self._train_std_per_band[None, :, None, None]
+
         tensor = torch.from_numpy(array).float()
         return tensor
 
@@ -280,8 +289,6 @@ class PLANTEUR(NonGeoDataset):
         Returns:
             the target mask
         """
-        # See https://github.com/VSainteuf/pastis-benchmark/blob/main/code/dataloader.py#L201 # FIXME: prolly not needed ?
-        # even though the mask file is 3 bands, we just select the first band
         array = np.load(self.files[index]['semantic'])[0].astype(np.uint8)
         tensor = torch.from_numpy(array).long()
         return tensor
@@ -351,12 +358,16 @@ class PLANTEUR(NonGeoDataset):
                 'ls_pan',
             ),
         ):
+            if satellite != self.image_key:
+                continue
             with open(stats_file) as f:
                 d = json.load(f)
-            self._train_band_statistics[satellite] = {
-                'mean': d['Fold_1']['mean'],
-                'std': d['Fold_1']['std'],
-            }
+            self._train_mean_per_band = np.array(
+                [d['Fold_1']['mean'][i] for i in self.band_indices]
+            )
+            self._train_std_per_band = np.array(
+                [d['Fold_1']['mean'][i] for i in self.band_indices]
+            )
 
         files = []
         for i in self.idxs:

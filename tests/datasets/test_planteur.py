@@ -137,6 +137,14 @@ class TestPLANTEUR:
         with pytest.raises(ValueError, match='bands must not be empty'):
             PLANTEUR(bands=())
 
+    def test_norm(self, dataset: PLANTEUR) -> None:
+        x = dataset[0]
+        unnormed_dataset = PLANTEUR(root=dataset.root, norm=False)
+        x2 = unnormed_dataset[0]
+        assert not torch.equal(x['image'], x2['image']), (
+            'tensor shall change when normalized'
+        )
+
     def test_plot(self, dataset: PLANTEUR) -> None:
         if dataset.bands in (PLANTEUR.s1_bands, PLANTEUR.ls_pan_bands):
             return  # not enough bands to plot
