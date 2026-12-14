@@ -26,7 +26,7 @@ class PlottingMixin:
     all_bands: ClassVar[tuple[str, ...]] = ()
 
     #: Names of RGB bands in the dataset.
-    rgb_bands: ClassVar[tuple[str, ...]] = ()
+    rgb_bands: tuple[str, ...] = ()
 
     #: Subset of *all_bands* selected by user.
     bands: Sequence[str]
