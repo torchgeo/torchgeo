@@ -26,6 +26,7 @@ Geographic Coordinates (:math:`\scriptstyle B \times 2`)
 
    models/l-tae
    models/presto
+   models/tempcnn
    models/tessera
 
 2D Images (:math:`\scriptstyle B \times C \times H \times W`)
