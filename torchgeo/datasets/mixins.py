@@ -94,12 +94,15 @@ class PlottingMixin:
                 title += f'\nPrediction: {prediction}'
 
         # Image
-        images = images[:, rgb_indices]
-        if set(self.rgb_bands) <= {'VV', 'VH', 'HH', 'HV'}:
-            # SAR
-            vv = images[:, 0]
-            vh = images[:, 1]
-            images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
+        if self.rgb_bands:
+            images = images[:, rgb_indices]
+            if set(self.rgb_bands) <= {'VV', 'VH', 'HH', 'HV'}:
+                # SAR
+                vv = images[:, 0]
+                vh = images[:, 1]
+                images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
+        else:
+            images = images[:, :3]
 
         images = quantile_normalization(images)
         images = rearrange(images, 't c h w -> t h w c')
