@@ -17,9 +17,13 @@ class AirQualityDataModule(NonGeoDataModule):
     """LightningDataModule implementation for the AirQuality dataset.
 
     Uses the user provided splits to divide the dataset into
-    train/val/test sets.
+    train/val/test sets. Unless ``predict_dataset`` is set manually, predictions
+    are made on the test set.
 
     .. versionadded:: 0.10
+
+    .. versionchanged:: 0.11
+       The test set is used for prediction by default.
     """
 
     def __init__(
@@ -67,6 +71,10 @@ class AirQualityDataModule(NonGeoDataModule):
         self.train_dataset = Subset(dataset, train_indices)
         self.val_dataset = Subset(dataset, val_indices)
         self.test_dataset = Subset(dataset, test_indices)
+
+        # Predict on the test split unless a predict dataset was provided
+        if self.predict_dataset is None:
+            self.predict_dataset = self.test_dataset
 
         # Compute normalization statistics from training data only
         input_data = torch.tensor(

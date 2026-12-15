@@ -181,7 +181,7 @@ class AirQuality(NonGeoDataset):
             'PT08.S1(CO)': 'CO',
             'NMHC(GT)': 'NMHC (μg/m$^3$)',
             'C6H6(GT)': 'C$_6$H$_6$ (μg/m$^3$)',
-            'PT08.S2(NMHC)': 'NHMC',
+            'PT08.S2(NMHC)': 'NMHC',
             'NOx(GT)': 'NO$_x$ (ppb)',
             'PT08.S3(NOx)': 'NO$_x$',
             'NO2(GT)': 'NO$_2$ (μg/m$^3$)',
