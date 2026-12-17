@@ -82,7 +82,6 @@ class PlottingMixin:
                 # Multiclass classification
                 value = sample['label'].item()
                 label = self.classes[int(value)] if self.classes else value
-
                 if 'prediction' in sample:
                     value = sample['prediction'].item()
                     prediction = self.classes[int(value)] if self.classes else value
