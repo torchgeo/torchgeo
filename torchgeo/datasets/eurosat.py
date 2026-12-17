@@ -5,15 +5,12 @@
 
 import os
 from collections.abc import Callable, Sequence
-from typing import ClassVar, Literal, cast
+from typing import ClassVar, Literal
 
-import matplotlib.pyplot as plt
-import numpy as np
 import torch
-from matplotlib.figure import Figure
 from torch import Tensor
 
-from .errors import DatasetNotFoundError, RGBBandsMissingError
+from .errors import DatasetNotFoundError
 from .geo import NonGeoClassificationDataset
 from .utils import (
     Path,
@@ -228,56 +225,6 @@ class EuroSAT(NonGeoClassificationDataset):
         for band in bands:
             if band not in self.all_band_names:
                 raise ValueError(f"'{band}' is an invalid band name.")
-
-    def plot(
-        self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
-    ) -> Figure:
-        """Plot a sample from the dataset.
-
-        Args:
-            sample: a sample returned by :meth:`__getitem__`
-            show_titles: flag indicating whether to show titles above each panel
-            suptitle: optional string to use as a suptitle
-
-        Returns:
-            a matplotlib Figure with the rendered sample
-
-        Raises:
-            RGBBandsMissingError: If *bands* does not include all RGB bands.
-
-        .. versionadded:: 0.2
-        """
-        rgb_indices = []
-        for band in self.rgb_bands:
-            if band in self.bands:
-                rgb_indices.append(self.bands.index(band))
-            else:
-                raise RGBBandsMissingError()
-
-        image = np.take(sample['image'].numpy(), indices=rgb_indices, axis=0)
-        image = np.rollaxis(image, 0, 3)
-        image = np.clip(image / 3000, 0, 1)
-
-        label = cast(int, sample['label'].item())
-        label_class = self.classes[label]
-
-        showing_predictions = 'prediction' in sample
-        if showing_predictions:
-            prediction = cast(int, sample['prediction'].item())
-            prediction_class = self.classes[prediction]
-
-        fig, ax = plt.subplots(figsize=(4, 4))
-        ax.imshow(image)
-        ax.axis('off')
-        if show_titles:
-            title = f'Label: {label_class}'
-            if showing_predictions:
-                title += f'\nPrediction: {prediction_class}'
-            ax.set_title(title)
-
-        if suptitle is not None:
-            plt.suptitle(suptitle)
-        return fig
 
 
 class EuroSATSpatial(EuroSAT):
