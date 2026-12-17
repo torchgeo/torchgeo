@@ -79,6 +79,7 @@ class PlottingMixin:
         title = 'Image'
         if 'label' in sample:
             if sample['label'].dim() == 0:
+                # Multiclass classification
                 value = sample['label'].item()
                 label = self.classes[int(value)] if self.classes else value
 
