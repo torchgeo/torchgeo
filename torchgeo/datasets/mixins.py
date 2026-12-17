@@ -103,8 +103,6 @@ class PlottingMixin:
                 vv = images[:, 0]
                 vh = images[:, 1]
                 images = torch.stack([vv, vh, (vv + vh) / 2], dim=1)
-        else:
-            images = images[:, :3]
 
         images = quantile_normalization(images)
         images = rearrange(images, 't c h w -> t h w c')
