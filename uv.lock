@@ -2617,7 +2617,7 @@ wheels = [
 
 [[package]]
 name = "olmoearth-pretrain-minimal"
-version = "0.1.5"
+version = "0.1.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "einops" },
@@ -2626,9 +2626,9 @@ dependencies = [
     { name = "torch" },
     { name = "universal-pathlib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/28/fcb0c1925e98afca40b183911adb9c747357dadcd5febb8747c5dfbe81b7/olmoearth_pretrain_minimal-0.1.5.tar.gz", hash = "sha256:45bc2f8f7f9df7599cb55abc9f4f31aa9227e252165015427bd2bdc814549258", size = 116647, upload-time = "2026-10-21T22:59:16.307Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/cf/a67bb05e35296f8a85ea0caf9b9bac8a9ea6eeff63cf0e6c378625b6f72e/olmoearth_pretrain_minimal-0.1.6.tar.gz", hash = "sha256:18dd9a4991c431078bfb1eff206268ff572c0c1c71818d3cf95b9ecca74fb9c4", size = 117125, upload-time = "2026-12-09T16:52:23.458Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bf/3c/9377c4f4051f1c0fb5c2e3d5655013002a40cf1ed092631e27d2750e0cbf/olmoearth_pretrain_minimal-0.1.5-py3-none-any.whl", hash = "sha256:62664d578a97527eb6a26f9ded928bb9b292e2b701a118c46f3bed9a323781d4", size = 107521, upload-time = "2026-10-21T22:59:14.865Z" },
+    { url = "https://files.pythonhosted.org/packages/de/b4/b2942cfaf774929ccf1fa190a2d5bce7602b3f2b947cd8df6df85c335aca/olmoearth_pretrain_minimal-0.1.6-py3-none-any.whl", hash = "sha256:63a58b5f358df3a58c8a6c4bc957177125f1b416af060231cf02aecbd0e288fc", size = 107689, upload-time = "2026-12-09T16:52:22.335Z" },
 ]
 
 [[package]]
