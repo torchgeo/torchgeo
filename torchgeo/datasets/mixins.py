@@ -80,9 +80,11 @@ class PlottingMixin:
         if 'label' in sample:
             if sample['label'].dim() == 0:
                 # Multiclass classification
-                label = self.classes[int(sample['label'].item())]
+                value = sample['label'].item()
+                label = self.classes[int(value)] if self.classes else value
                 if 'prediction' in sample:
-                    prediction = self.classes[int(sample['prediction'].item())]
+                    value = sample['prediction'].item()
+                    prediction = self.classes[int(value)] if self.classes else value
             else:
                 # Multilabel classification
                 label = sample['label'].numpy().nonzero()[0]
