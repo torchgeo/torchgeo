@@ -76,6 +76,23 @@ class TestDIOR:
         with pytest.raises(RuntimeError, match='Dataset found, but corrupted'):
             DIOR(root=tmp_path, checksum=True)
 
+    def test_hyphenated_labels(self, dataset: DIOR) -> None:
+        if dataset.split == 'train':
+            _, labels = dataset._load_target(
+                os.path.join(dataset.root, 'Annotations', 'trainval', '000003.xml')
+            )
+            assert labels.tolist() == [7, 4]
+            with open(
+                os.path.join(dataset.root, 'Annotations', 'trainval', '000005.xml'), 'w'
+            ) as f:
+                f.write(
+                    '<annotation><filename>000003.jpg</filename><size><width>32</width><height>32</height><depth>3</depth></size><object><name>Expressway-Service-area</name><bndbox><xmin>5</xmin><ymin>2</ymin><xmax>23</xmax><ymax>16</ymax></bndbox></object><object><name>bridge</name><bndbox><xmin>11</xmin><ymin>7</ymin><xmax>22</xmax><ymax>21</ymax></bndbox></object></annotation>'
+                )
+            _, labels = dataset._load_target(
+                os.path.join(dataset.root, 'Annotations', 'trainval', '000005.xml')
+            )
+            assert labels.tolist() == [7, 4]
+
     def test_not_found(self, tmp_path: Path) -> None:
         with pytest.raises(DatasetNotFoundError, match='Dataset not found'):
             DIOR(tmp_path)
@@ -83,5 +100,12 @@ class TestDIOR:
     def test_plot(self, dataset: DIOR) -> None:
         if dataset.split != 'test':
             x = dataset[0].copy()
+            dataset.plot(x, suptitle='Test')
+            plt.close()
+
+    def test_plot_no_boxes(self, dataset: DIOR) -> None:
+        if dataset.split != 'test':
+            x = dataset[0].copy()
+            x.pop('bbox_xyxy')
             dataset.plot(x, suptitle='Test')
             plt.close()
