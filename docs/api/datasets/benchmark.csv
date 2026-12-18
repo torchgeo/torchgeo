@@ -53,6 +53,7 @@ Dataset,Task,Source,# Samples,# Classes,Size (px),Resolution (m),Bands,License
 :ref:`RESISC45`,C,Google Earth,"31,500",45,256x256,0.2--30,RGB,CC-BY-NC-4.0
 :ref:`ReforesTree`,"OD, R",Aerial,100,6,"4,000x4,000",0.02,RGB,CC-BY-4.0
 :ref:`Rwanda Field Boundary`,S,Planetscope,70,2,256x256,4.7,RGB + NIR,NICFI AND CC-BY-4.0
+:ref:`SEN2VENUS`,SR,"Sentinel-2, VENµS","132,955",-,"64x64, 128x128, 256x256","5, 10, 20",MSI,etalab-2.0 AND CC-BY-NC-4.0 AND CC-BY-4.0
 :ref:`SEN12MS`,S,"Sentinel-1/2, MODIS","180,662",33,256x256,10,"SAR, MSI",CC-BY-4.0
 :ref:`SKIPP'D`,R,"Fish-eye","363,375",-,64x64,-,RGB,CC-BY-4.0
 :ref:`SODA`,OD,Aerial,"2513",9,"~2700x~4800",-,"RGB",CC-BY-NC-4.0
