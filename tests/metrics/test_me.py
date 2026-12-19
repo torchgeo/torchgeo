@@ -20,8 +20,8 @@ def test_me(dims: tuple[int, ...]) -> None:
     target = torch.zeros(B, *dims, Y, X)
     expected = torch.ones(dims)
     metric = MeanError(dims)
-    metric.update(preds, target)  # ty: ignore[invalid-argument-type]
-    me = metric.compute()  # ty: ignore[missing-argument]
+    metric.update(preds, target)
+    me = metric.compute()
     assert torch.allclose(me, expected)
 
 
@@ -30,6 +30,6 @@ def test_plot(dims: tuple[int, ...]) -> None:
     preds = torch.rand(B, *dims, Y, X)
     target = torch.rand(B, *dims, Y, X)
     metric = MeanError(dims)
-    metric.update(preds, target)  # ty: ignore[invalid-argument-type]
+    metric.update(preds, target)
     metric.plot()
     plt.close()
