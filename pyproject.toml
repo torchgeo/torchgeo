@@ -37,6 +37,8 @@ style = [
     "types-shapely>=2.1",
 ]
 tests = [
+    # tensorboard 2.9.1+ required by lightning
+    "tensorboard>=2.9.1",
     # nbmake 1.4.5+ removes pkg_resources dependency
     "nbmake>=1.4.5",
     # packaging 21+ required by sphinx
