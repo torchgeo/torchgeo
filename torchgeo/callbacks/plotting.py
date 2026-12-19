@@ -35,15 +35,15 @@ class TensorBoardCallback(Callback):
             batch_idx: The index of this batch.
             dataloader_idx: The index of the dataloader that produced this batch.
         """
-        if batch_idx >= 10:
-            return
-
-        dm = trainer.datamodule
-        aug = K.AugmentationSequential(K.Denormalize(dm.mean, dm.std), data_keys=None)
-        outputs = aug(outputs)
-        sample = unbind_samples(outputs)[0]
-        sample = {k: v.to(device='cpu') for k, v in sample.items()}
-        fig = dm.plot(sample)
-        trainer.logger.experiment.add_figure(
-            f'image/{batch_idx}', fig, global_step=trainer.global_step
-        )
+        if batch_idx < 10:
+            dm = trainer.datamodule
+            aug = K.AugmentationSequential(
+                K.Denormalize(dm.mean, dm.std), data_keys=None
+            )
+            outputs = aug(outputs)
+            sample = unbind_samples(outputs)[0]
+            sample = {k: v.to(device='cpu') for k, v in sample.items()}
+            fig = dm.plot(sample)
+            trainer.logger.experiment.add_figure(
+                f'image/{batch_idx}', fig, global_step=trainer.global_step
+            )
