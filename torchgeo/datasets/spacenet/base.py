@@ -7,6 +7,7 @@ import glob
 import json
 import os
 import re
+import tempfile
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from json.decoder import JSONDecodeError
@@ -332,7 +333,7 @@ class SpaceNet(NonGeoDataset, ABC):
             ):
                 path = os.path.join(root, os.path.basename(tarball))
                 if os.path.exists(path):
-                    extract_archive(path, root)
+                    self._extract(path, root)
                     continue
 
                 # Check if the user requested to download the dataset
@@ -344,10 +345,26 @@ class SpaceNet(NonGeoDataset, ABC):
                 aws = which('aws')
                 aws('s3', 'cp', '--no-sign-request', url, path)
                 check_integrity(path, md5 if self.checksum else None)
-                extract_archive(path, root)
-                images, masks = self._list_files(aoi)
-                self.images.extend(images)
-                self.masks.extend(masks)
+                self._extract(path, root)
+
+            images, masks = self._list_files(aoi)
+            self.images.extend(images)
+            self.masks.extend(masks)
+
+    def _extract(self, path: Path, root: Path) -> None:
+        """Extract a tarball without allowing members to overwrite the archive.
+
+        Args:
+            path: Path to the tarball.
+            root: Directory to extract into.
+        """
+        with tempfile.TemporaryDirectory(dir=root) as tmpdir:
+            tmp_path = os.path.join(tmpdir, os.path.basename(path))
+            os.replace(path, tmp_path)
+            try:
+                extract_archive(tmp_path, root)
+            finally:
+                os.replace(tmp_path, path)
 
     def plot(
         self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
