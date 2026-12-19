@@ -15,7 +15,7 @@ from matplotlib.figure import Figure
 
 from .errors import DatasetNotFoundError
 from .geo import NonGeoDataset
-from .utils import Path, Sample
+from .utils import Path, Sample, download_url
 
 
 class AirQuality(NonGeoDataset):
@@ -50,6 +50,7 @@ class AirQuality(NonGeoDataset):
 
     url = 'https://archive.ics.uci.edu/static/public/360/data.csv'
     data_file_name = 'data.csv'
+    sha256 = '4c42e4729e876dfdecf3bfb0ed658f2bdfb2b3007da496440d303260a97733e5'
 
     def __init__(
         self,
@@ -60,6 +61,7 @@ class AirQuality(NonGeoDataset):
         input_features: Sequence[str] | None = None,
         target_features: Sequence[str] | None = None,
         download: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new Dataset instance.
 
@@ -72,16 +74,22 @@ class AirQuality(NonGeoDataset):
             target_features: List of target features to load
                 (uses all features by default).
             download: If True, download dataset and store it in the root directory.
+            checksum: If True, verify the checksum of the downloaded files (may be slow).
 
         Raises:
             DatasetNotFoundError: If dataset is not found and *download* is False.
+
+        .. versionadded:: 0.11
+            The *checksum* parameter.
         """
         self.root = pathlib.Path(root)
         self.download = download
+        self.checksum = checksum
         self.input_steps = input_steps
         self.target_steps = target_steps
         self.input_features = input_features
         self.target_features = target_features
+        self._verify()
         self._load_data()
 
     def __len__(self) -> int:
@@ -132,15 +140,29 @@ class AirQuality(NonGeoDataset):
         data = data.drop(columns=['Date', 'Time'], errors='ignore')
         return data
 
+    def _verify(self) -> None:
+        """Verify the integrity of the dataset."""
+        filepath = self.root / self.data_file_name
+        if filepath.is_file():
+            return
+
+        if not self.download:
+            raise DatasetNotFoundError(self)
+
+        self._download()
+
+    def _download(self) -> None:
+        """Download the dataset."""
+        download_url(
+            self.url,
+            self.root,
+            filename=self.data_file_name,
+            sha256=self.sha256 if self.checksum else None,
+        )
+
     def _load_data(self) -> None:
         """Load the dataset into a pandas dataframe."""
         filepath = self.root / self.data_file_name
-        if filepath.is_file():
-            pass
-        elif self.download:
-            filepath = self.url
-        else:
-            raise DatasetNotFoundError(self)
 
         # Load twice in case target_features is not a subset of input_features
         kwargs = {'na_values': -200}
