@@ -10,6 +10,7 @@ index = [
     'Raster Vision',
     'GeoAI',
     'samgeo',
+    'rslearn',
     'spopt',
     'SPy',
     'GDL',
@@ -62,6 +63,7 @@ name_to_github = {
     'geodl': ('maxwell-geospatial', 'geodl'),
     'GeoAI': ('opengeos', 'geoai'),
     'scikit-eo': ('yotarazona', 'scikit-eo'),
+    'rslearn': ('allenai', 'rslearn'),
     'TerraTorch': ('torchgeo', 'terratorch'),
     'GeoDeep': ('uav4geo', 'GeoDeep'),
     'GeoTessera': ('ucam-eo', 'geotessera'),
@@ -75,6 +77,7 @@ name_to_codecov = {
     'TorchGeo': ('gh', 'torchgeo', 'torchgeo'),
     'srai': ('gh', 'kraina-ai', 'srai'),
     'py4dgeo': ('gh', '3dgeo-heidelberg', 'py4dgeo'),
+    'rslearn': ('gh', 'allenai', 'rslearn'),
 }
 # TODO: remove these as coverage statistics are reported
 # Manually computed using `pytest --cov=<src>` or `coverage run`
@@ -115,6 +118,7 @@ name_to_pypi = {
     'torchange': 'torchange',
     'rs-embed': 'rs-embed',
     'py4dgeo': 'py4dgeo',
+    'rslearn': 'rslearn',
 }
 name_to_cran = {'SITS': 'sits'}
 name_to_conda = {
