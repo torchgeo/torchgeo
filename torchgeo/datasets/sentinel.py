@@ -3,6 +3,7 @@
 
 """Sentinel datasets."""
 
+import functools
 import os
 import re
 import warnings
@@ -18,10 +19,29 @@ from pyproj import CRS
 from rasterio import DatasetReader
 from rasterio.vrt import WarpedVRT
 from shapely import MultiPolygon, Polygon
+from torch import Tensor
 
 from .errors import RGBBandsMissingError
 from .geo import RasterDataset
-from .utils import Path, Sample
+from .utils import GeoSlice, Path, Sample
+
+
+@functools.lru_cache(maxsize=1024)
+def _read_radiometric_offsets(metadata_path: str) -> dict[int, int]:
+    """Read the radiometric offsets from a Sentinel-2 product metadata file.
+
+    Args:
+        metadata_path: path to ``MTD_MSIL1C.xml`` or ``MTD_MSIL2A.xml``
+
+    Returns:
+        mapping from band ID to offset in digital numbers, empty if not specified
+    """
+    # A regular expression also handles metadata with undeclared XML namespaces
+    pattern = r'<(?:RADIO|BOA)_ADD_OFFSET band_id="(\d+)">\s*(-?\d+)\s*<'
+    with open(metadata_path, encoding='utf-8') as f:
+        return {
+            int(band): int(offset) for band, offset in re.findall(pattern, f.read())
+        }
 
 
 class Sentinel(RasterDataset):
@@ -280,6 +300,15 @@ class Sentinel2(Sentinel):
     at the equator with one satellite, and 5 days with 2 satellites under cloud-free
     conditions which results in 2-3 days at mid-latitudes) will support monitoring of
     Earth's surface changes.
+
+    Since processing baseline 04.00, ESA stores L1C and L2A digital numbers with a
+    radiometric offset. If *harmonize* is True, this offset is read from the product
+    metadata (``MTD_MSIL1C.xml`` or ``MTD_MSIL2A.xml`` in the ``.SAFE`` directory)
+    and applied, so that all products share the same scale. Harmonized values may be
+    negative. Files without product metadata are returned unchanged.
+
+    .. versionchanged:: 0.11
+       Radiometric offsets are now applied by default.
     """
 
     # https://sentinels.copernicus.eu/web/sentinel/user-guides/sentinel-2-msi/naming-convention
@@ -369,6 +398,7 @@ class Sentinel2(Sentinel):
         transforms: Callable[[Sample], Sample] | None = None,
         cache: bool = True,
         time_series: bool = False,
+        harmonize: bool = True,
     ) -> None:
         """Initialize a new Dataset instance.
 
@@ -385,9 +415,14 @@ class Sentinel2(Sentinel):
             cache: if True, cache file handle to speed up repeated sampling
             time_series: if True, stack data along the time series dimension
                 [T, C, H, W]. If False, merge data into a [C, H, W] mosaic.
+            harmonize: if True, apply the radiometric offset found in the product
+                metadata
 
         Raises:
             DatasetNotFoundError: If dataset is not found.
+
+        .. versionadded:: 0.11
+           The *harmonize* parameter.
 
         .. versionchanged:: 0.11
            The default value for *bands* no longer includes B10.
@@ -398,6 +433,7 @@ class Sentinel2(Sentinel):
         .. versionchanged:: 0.5
             *root* was renamed to *paths*
         """
+        self.harmonize = harmonize
         bands = bands or self.default_bands
         self.filename_glob = self.filename_glob.format(bands[0])
         self.filename_regex = self.filename_regex.format(self.resolutions[bands[0]])
@@ -427,6 +463,84 @@ class Sentinel2(Sentinel):
             subdir = 'R' + self.resolutions[band]
 
         return os.path.join(supdir, subdir, filename)
+
+    def _radiometric_offset(self, filepath: str) -> int:
+        """Find the radiometric offset of a single band file.
+
+        Args:
+            filepath: path to the band file
+
+        Returns:
+            offset in digital numbers, 0 if the product metadata does not specify one
+        """
+        match = re.search(r'_(B\d[\dA])[_.]', os.path.basename(filepath))
+        if match is None or 'GRANULE' not in filepath:
+            return 0
+
+        product = filepath.rsplit('GRANULE', 1)[0]
+        for level in ['L1C', 'L2A']:
+            metadata_path = f'{product}MTD_MSI{level}.xml'
+            if os.path.exists(metadata_path):
+                offsets = _read_radiometric_offsets(metadata_path)
+                # Band IDs follow the order of all_bands
+                return offsets.get(self.all_bands.index(match.group(1)), 0)
+
+        return 0
+
+    def _merge_or_stack(
+        self,
+        filepaths: Sequence[str],
+        index: GeoSlice,
+        band_indexes: Sequence[int] | None = None,
+        out_crs: CRS | None = None,
+    ) -> Tensor:
+        """Load and combine one or more files, applying radiometric offsets.
+
+        Args:
+            filepaths: one or more files to load and merge
+            index: [xmin:xmax:xres, ymin:ymax:yres, tmin:tmax:tres] coordinates to index.
+            band_indexes: indexes of bands to be used
+            out_crs: :term:`coordinate reference system (CRS)` to warp to
+                (defaults to :attr:`crs`)
+
+        Returns:
+            image at that index
+        """
+        offsets = [0]
+        if self.harmonize:
+            offsets = [self._radiometric_offset(filepath) for filepath in filepaths]
+
+        nodata = self.nodata or 0
+
+        def apply(data: Tensor, offset: int) -> Tensor:
+            return torch.where(data != nodata, data + offset, data)
+
+        merge = super()._merge_or_stack
+        if not any(offsets):
+            return merge(filepaths, index, band_indexes, out_crs)
+
+        if self.time_series:
+            data = merge(filepaths, index, band_indexes, out_crs)
+            return torch.stack([apply(x, offset) for x, offset in zip(data, offsets)])
+
+        if len(set(offsets)) == 1:
+            return apply(merge(filepaths, index, band_indexes, out_crs), offsets[0])
+
+        # Products with different offsets must be corrected before being mosaicked.
+        # As in rasterio.merge, the first valid pixel wins.
+        mosaic: Tensor | None = None
+        valid: Tensor | None = None
+        for filepath, offset in zip(filepaths, offsets):
+            data = merge([filepath], index, band_indexes, out_crs)
+            if mosaic is None or valid is None:
+                mosaic = apply(data, offset)
+                valid = data != nodata
+            else:
+                mosaic = torch.where(valid, mosaic, apply(data, offset))
+                valid = valid | (data != nodata)
+
+        assert mosaic is not None
+        return mosaic
 
     def plot(
         self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
