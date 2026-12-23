@@ -73,15 +73,8 @@ nitpick_ignore = [
     ('py:class', 'torchvision.models._api.WeightsEnum'),
     ('py:class', 'torchvision.models.resnet.ResNet'),
     ('py:class', 'torchvision.models.swin_transformer.SwinTransformer'),
-    ('py:class', 'tokenizers.models.BPE'),
-    ('py:class', 'tokenizers.models.Model'),
     # Internal type aliases we don't yet want to expose
     ('py:class', 'torchgeo.datasets.openstreetmap.OSMClassConfig'),
-]
-nitpick_ignore_regex = [
-    # Documentation site is temporarily shut down due to a security incident
-    ('py:class', 'lightning.*'),
-    ('py:class', 'torchmetrics.*'),
 ]
 
 
@@ -211,7 +204,7 @@ autodoc_typehints_description_target = 'documented'
 intersphinx_mapping = {
     'einops': ('https://einops.rocks/', None),
     'kornia': ('https://kornia.readthedocs.io/en/stable/', None),
-    # 'lightning': ('https://lightning.ai/docs/pytorch/stable/', None),
+    'lightning': ('https://lightning.ai/docs/pytorch/stable/', None),
     'matplotlib': ('https://matplotlib.org/stable/', None),
     'numpy': ('https://numpy.org/doc/stable/', None),
     'pandas': ('https://pandas.pydata.org/docs/', None),
@@ -223,9 +216,9 @@ intersphinx_mapping = {
     'shapely': ('https://shapely.readthedocs.io/en/stable/', None),
     'sklearn': ('https://scikit-learn.org/stable/', None),
     'timm': ('https://huggingface.co/docs/timm/main/en/', None),
-    'tokenizers': ('https://huggingface.co/docs/tokenizers/main/en/', None),
+    'tokenizers': ('https://huggingface.co/docs/tokenizers/v0.23.3/en/', None),
     'torch': ('https://docs.pytorch.org/docs/stable/', None),
-    # 'torchmetrics': ('https://lightning.ai/docs/torchmetrics/stable/', None),
+    'torchmetrics': ('https://lightning.ai/docs/torchmetrics/stable/', None),
     'torchvision': ('https://docs.pytorch.org/vision/stable/', None),
 }
 
