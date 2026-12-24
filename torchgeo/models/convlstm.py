@@ -137,6 +137,9 @@ class ConvLSTM(nn.Module):
             convolutional_head: If ``False``, uses global average pooling followed by a
                 fully connected head for image-level prediction. If ``True``, uses a
                 convolutional head for dense/pixel-level prediction.
+
+        .. versionadded:: 0.11
+           The *convolutional_head* parameter.
         """
         super().__init__()
 

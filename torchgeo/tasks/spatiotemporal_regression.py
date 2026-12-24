@@ -14,9 +14,10 @@ from .mixins import RegressionMixin
 
 
 class SpatioTemporalRegression(RegressionMixin, BaseTask):
-    """Regression for spatiotemporal inputs."""
+    """Regression for spatiotemporal inputs.
 
-    target_key = 'label'
+    .. versionadded:: 0.11
+    """
 
     def __init__(
         self,
@@ -70,7 +71,7 @@ class SpatioTemporalRegression(RegressionMixin, BaseTask):
     def _shared_step(self, batch: Any, stage: str) -> Tensor:
         """Compute the loss and metrics for the given stage."""
         x = batch['image']
-        y = batch[self.target_key]
+        y = batch['label']
         batch_size = x.shape[0]
         kwargs = self._model_kwargs(batch)
         y_hat = self(x, **kwargs).squeeze(1)

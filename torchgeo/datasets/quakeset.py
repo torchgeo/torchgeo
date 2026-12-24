@@ -97,11 +97,16 @@ class QuakeSet(NonGeoDataset):
                 entry and returns a transformed version
             download: if True, download dataset and store it in the root directory
             checksum: if True, verify the checksum of the downloaded files (may be slow)
+            task: one of "classification" or "regression" to determine the target.
+                 Magnitude is used for regression and binary label is used for classification.
 
         Raises:
             AssertionError: If ``split`` argument is invalid.
             DatasetNotFoundError: If dataset is not found and *download* is False.
             DependencyNotFoundError: If h5py is not installed.
+
+        .. versionadded:: 0.11
+           The *task* parameter.
         """
         lazy_import('h5py')
 

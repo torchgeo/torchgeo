@@ -15,9 +15,10 @@ from .mixins import ClassificationMixin
 
 
 class SpatioTemporalClassification(ClassificationMixin, BaseTask):
-    """Classification for spatiotemporal inputs."""
+    """Classification for spatiotemporal inputs.
 
-    target_key = 'label'
+    .. versionadded:: 0.11
+    """
 
     def __init__(
         self,
@@ -86,7 +87,7 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
     def _shared_step(self, batch: Any, stage: str) -> Tensor:
         """Compute the loss and metrics for the given stage."""
         x = batch['image']
-        y = batch[self.target_key]
+        y = batch['label']
         batch_size = x.shape[0]
         kwargs = self._model_kwargs(batch)
         y_hat = self(x, **kwargs).squeeze(1)

@@ -19,12 +19,7 @@ pytest.importorskip('h5py', minversion='3.10')
 
 class TestQuakeSet:
     @pytest.fixture(
-        params=[
-            pytest.param(st, id=f'{st[0]}_{st[1]}')
-            for st in product(
-                ['train', 'val', 'test'], ['classification', 'regression']
-            )
-        ]
+        params=product(['train', 'val', 'test'], ['classification', 'regression'])
     )
     def dataset(
         self, monkeypatch: MonkeyPatch, tmp_path: Path, request: SubRequest
