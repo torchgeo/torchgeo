@@ -198,9 +198,9 @@ class ObjectDetection(BaseTask):
         else:
             raise ValueError(f"Model type '{model}' is not valid.")
 
-        weight = adapt_input_conv(in_channels, self.model.backbone.body.conv1.weight)  # ty: ignore[invalid-argument-type]
-        self.model.backbone.body.conv1.weight = Parameter(weight)  # ty: ignore[invalid-assignment]
-        self.model.backbone.body.conv1.in_channels = in_channels  # ty: ignore[invalid-assignment]
+        weight = adapt_input_conv(in_channels, self.model.backbone.body.conv1.weight)  # ty: ignore[invalid-argument-type,missing-union-attribute]
+        self.model.backbone.body.conv1.weight = Parameter(weight)  # ty: ignore[invalid-assignment,missing-union-attribute]
+        self.model.backbone.body.conv1.in_channels = in_channels  # ty: ignore[invalid-assignment,missing-union-attribute]
 
     def configure_metrics(self) -> None:
         """Initialize the performance metrics.
@@ -302,7 +302,7 @@ class ObjectDetection(BaseTask):
                 summary_writer = self.logger.experiment
                 summary_writer.add_figure(
                     f'image/{batch_idx}', fig, global_step=self.global_step
-                )  # ty: ignore[call-non-callable]
+                )  # ty: ignore[not-callable]
                 plt.close()
 
     def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:

@@ -115,7 +115,7 @@ class Regression(RegressionMixin, BaseTask):
         if self.hparams['freeze_backbone']:
             for param in self.model.parameters():
                 param.requires_grad = False
-            for param in self.model.get_classifier().parameters():  # ty: ignore[call-non-callable]
+            for param in self.model.get_classifier().parameters():  # ty: ignore[not-callable]
                 param.requires_grad = True
 
     def training_step(
@@ -181,7 +181,6 @@ class Regression(RegressionMixin, BaseTask):
             )
             batch = aug(batch)
             if self.target_key == 'mask':
-                y = y.squeeze(dim=1)
                 y_hat = y_hat.squeeze(dim=1)
             batch['prediction'] = y_hat
             for key in ['image', self.target_key, 'prediction']:
@@ -198,7 +197,7 @@ class Regression(RegressionMixin, BaseTask):
                 summary_writer = self.logger.experiment
                 summary_writer.add_figure(
                     f'image/{batch_idx}', fig, global_step=self.global_step
-                )  # ty: ignore[call-non-callable]
+                )  # ty: ignore[not-callable]
                 plt.close()
 
     def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
@@ -308,14 +307,14 @@ class PixelwiseRegression(Regression):
                 state_dict = get_weight(weights).get_state_dict(
                     progress=True, check_hash=True, weights_only=True
                 )
-            self.model.encoder.load_state_dict(state_dict)
+            self.model.encoder.load_state_dict(state_dict)  # ty: ignore[missing-union-attribute]
 
         # Freeze backbone
         if self.hparams.get('freeze_backbone', False) and model != 'fcn':
-            for param in self.model.encoder.parameters():
+            for param in self.model.encoder.parameters():  # ty: ignore[missing-union-attribute]
                 param.requires_grad = False
 
         # Freeze decoder
         if self.hparams.get('freeze_decoder', False) and model != 'fcn':
-            for param in self.model.decoder.parameters():
+            for param in self.model.decoder.parameters():  # ty: ignore[missing-union-attribute]
                 param.requires_grad = False

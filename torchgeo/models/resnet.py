@@ -78,14 +78,19 @@ _sentinel2_rgb_bands = ['B4', 'B3', 'B2']
 # https://github.com/zhu-xlab/SSL4EO-S12/blob/main/src/download_data/convert_rgb.py
 _sentinel1_grd_bands = ['VV', 'VH']
 
-# https://github.com/zhu-xlab/DeCUR/blob/f190e9a3895ef645c005c8c2fce287ffa5a937e3/src/transfer_classification_BE/linear_BE_resnet.py#L286
-# Normalization by channel-wise band statistics
+# SSL4EO-S12 scales each dB band to [0, 1] over mean ± 2 std and clips:
+# https://github.com/zhu-xlab/SSL4EO-S12/blob/2156913c5d8e5a2c572a5b000f0d5eaed6fc3192/src/benchmark/pretrain_ssl/datasets/SSL4EO/ssl4eo_dataset.py#L36-L40
 _mean_s1 = [-12.59, -20.26]
 _std_s1 = [5.26, 5.91]
 _ssl4eo_s12_transforms_s1 = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
-    T.Normalize(mean=_mean_s1, std=_std_s1, inplace=True),
+    T.Normalize(
+        mean=[m - 2 * s for m, s in zip(_mean_s1, _std_s1)],
+        std=[4 * s for s in _std_s1],
+        inplace=True,
+    ),
+    T.Lambda(nn.Hardtanh(0.0, 1.0)),
 )
 
 # https://github.com/zhu-xlab/SSL4EO-S12/blob/d2868adfada65e40910bfcedfc49bc3b20df2248/src/benchmark/transfer_classification/linear_BE_moco.py#L167
@@ -127,10 +132,18 @@ _std_s2 = [
     1340.0,
     1142.9,
 ]
+
+# SoftCon scales each band to [0, 1] over mean ± 2 std and clips:
+# https://github.com/zhu-xlab/softcon/blob/b687e46cd25750a852e13d5e029e331feb231639/README.md#data-normalization
 _ssl4eo_s12_transforms_s2_stats = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
-    T.Normalize(mean=_mean_s2, std=_std_s2, inplace=True),
+    T.Normalize(
+        mean=[m - 2 * s for m, s in zip(_mean_s2, _std_s2)],
+        std=[4 * s for s in _std_s2],
+        inplace=True,
+    ),
+    T.Lambda(nn.Hardtanh(0, 1)),
 )
 
 # Normalization only available for RGB dataset, defined here:
@@ -153,7 +166,7 @@ _seco_transforms = nn.Sequential(
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/pretraining/pretrain_seco_3heads.py#L140
 # https://github.com/PlekhanovaElena/ssl4eco/blob/7445e048035f7ae31c0eb45e1ed8426c9989fe56/downstream_tasks/test_modules/secoeco_test_module.py#L28
 _seco_eco_transforms = nn.Sequential(
-    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[10000.0], inplace=True)
+    T.Resize((224, 224)), T.Normalize(mean=[0.0], std=[255.0], inplace=True)
 )
 
 

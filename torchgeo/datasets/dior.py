@@ -40,18 +40,18 @@ def parse_pascal_voc(path: Path) -> dict[str, Any]:
     """
     et = ElementTree.parse(path)
     element = et.getroot()
-    filename = element.find('filename').text
+    filename = element.find('filename').text  # ty: ignore[missing-union-attribute]
     labels, bboxes = [], []
 
     for obj in element.findall('object'):
         bndbox = obj.find('bndbox')
         bbox = [
-            int(bndbox.find('xmin').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('ymin').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('xmax').text),  # ty: ignore[invalid-argument-type]
-            int(bndbox.find('ymax').text),  # ty: ignore[invalid-argument-type]
+            int(bndbox.find('xmin').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('ymin').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('xmax').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
+            int(bndbox.find('ymax').text),  # ty: ignore[invalid-argument-type,missing-union-attribute]
         ]
-        label = obj.find('name').text
+        label = obj.find('name').text  # ty: ignore[missing-union-attribute]
         bboxes.append(bbox)
         labels.append(label)
 
@@ -257,8 +257,11 @@ class DIOR(NonGeoDataset):
         """
         parsed = parse_pascal_voc(path)
         boxes = torch.tensor(parsed['bboxes'], dtype=torch.float32)
+        normalized_labels = [
+            label.lower().replace('-', '') for label in parsed['labels']
+        ]
         labels = torch.tensor(
-            [self.class_to_idx[label] for label in parsed['labels']]
+            [self.class_to_idx[label] for label in normalized_labels]
         ).long()
         return boxes, labels
 
@@ -348,8 +351,13 @@ class DIOR(NonGeoDataset):
             a matplotlib Figure with the rendered sample
         """
         image = sample['image'].permute((1, 2, 0)).numpy()
-        boxes = sample['bbox_xyxy'].numpy()
-        labels = sample['label'].numpy()
+
+        if 'bbox_xyxy' not in sample:
+            boxes = []
+            labels = []
+        else:
+            boxes = sample['bbox_xyxy'].numpy()
+            labels = sample['label'].numpy()
 
         fig, axs = plt.subplots(ncols=1, figsize=(10, 10))
 
