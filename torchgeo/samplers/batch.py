@@ -5,6 +5,7 @@
 
 import abc
 from collections.abc import Iterator
+from warnings import deprecated
 
 import numpy as np
 import pandas as pd
@@ -13,7 +14,6 @@ import torch
 from shapely import Polygon
 from torch import Generator
 from torch.utils.data import Sampler
-from typing_extensions import deprecated
 
 from ..datasets import GeoDataset
 from ..datasets.utils import GeoSlice

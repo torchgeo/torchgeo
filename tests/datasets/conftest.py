@@ -36,7 +36,7 @@ def download_url(monkeypatch: MonkeyPatch, request: SubRequest) -> None:
 @pytest.fixture(scope='module')
 def temp_archive(
     request: SubRequest, tmp_path_factory: TempPathFactory
-) -> Generator[tuple[str, str], None, None]:
+) -> Generator[tuple[str, str]]:
     dir_not_zipped = request.param
     dir_zipped = shutil.make_archive(
         tmp_path_factory.mktemp('archive') / dir_not_zipped,

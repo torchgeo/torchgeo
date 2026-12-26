@@ -4,10 +4,10 @@
 """Pre-trained OlmoEarth models."""
 
 from typing import Any
+from warnings import deprecated
 
 from torch import nn
 from torchvision.models._api import Weights, WeightsEnum
-from typing_extensions import deprecated
 
 from ..datasets.utils import lazy_import
 

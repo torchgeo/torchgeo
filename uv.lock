@@ -3886,7 +3886,6 @@ dependencies = [
     { name = "torchmetrics", extra = ["detection"] },
     { name = "torchvision" },
     { name = "tqdm" },
-    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -3994,13 +3993,12 @@ requires-dist = [
     { name = "segmentation-models-pytorch", specifier = ">=0.5" },
     { name = "shapely", specifier = ">=2.1" },
     { name = "timm", specifier = ">=1.0.3" },
-    { name = "tokenizers", marker = "extra == 'datasets'", specifier = ">=0.14" },
+    { name = "tokenizers", marker = "extra == 'datasets'", specifier = ">=0.20.2" },
     { name = "torch", specifier = ">=2.2" },
     { name = "torchgeo", extras = ["datasets", "models"], marker = "extra == 'all'" },
     { name = "torchmetrics", extras = ["detection"], specifier = ">=1.5" },
     { name = "torchvision", specifier = ">=0.17" },
     { name = "tqdm", specifier = ">=4.57" },
-    { name = "typing-extensions", specifier = ">=4.8" },
     { name = "webdataset", marker = "extra == 'datasets'", specifier = ">=0.2.101" },
     { name = "xarray", extras = ["io"], marker = "python_full_version < '3.14' and extra == 'datasets'", specifier = ">=0.17" },
 ]
