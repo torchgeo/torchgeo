@@ -178,6 +178,9 @@ class InstanceSegmentation(BaseTask):
 
         self.log_dict(metrics, batch_size=len(x))
 
+        batch['bbox_xyxy'] = torch.stack(batch['bbox_xyxy'])
+        batch['mask'] = torch.stack(batch['mask'])
+        batch['label'] = torch.stack(batch['label'])
         batch['prediction_bbox_xyxy'] = torch.stack([pred['boxes'] for pred in y_hat])
         batch['prediction_mask'] = torch.stack([pred['masks'] for pred in y_hat])
         batch['prediction_label'] = torch.stack([pred['labels'] for pred in y_hat])
