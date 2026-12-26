@@ -140,9 +140,6 @@ dependencies = [
     "torchvision>=0.17",
     # tqdm 4.57+ required to match lightning's own tqdm dependency
     "tqdm>=4.57",
-    # typing-extensions 4.8+ required by torch 2.2
-    # can be removed once Python 3.13 is minimum supported version
-    "typing-extensions>=4.8",
 ]
 
 [project.optional-dependencies]
@@ -159,10 +156,10 @@ datasets = [
     "rioxarray>=0.14.1",
     # scipy 1.11.2+ required for Python 3.12 wheels
     "scipy>=1.11.2",
-    # tokenizers 0.14+ required for Python 3.12 wheels
+    # tokenizers 0.20.2+ required for Python 3.13 wheels
     # tokenizers.trainers has not yet been ported to the 1.0 API
     # https://huggingface.co/docs/tokenizers/main/en/roadmap#building-and-training
-    "tokenizers>=0.14,<1",
+    "tokenizers>=0.20.2,<1",
     # webdataset 0.2.101+ required for security hardening
     "webdataset>=0.2.101",
     # xarray 0.17+ required by rioxarray
