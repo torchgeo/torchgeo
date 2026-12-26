@@ -93,4 +93,3 @@ class TestSpatioTemporalPixelwiseRegression:
             max_epochs=1,
         )
         trainer.validate(model=model, datamodule=datamodule)
->>>>>>> 3161b057f (Spatiotemporal pixelwise regression tests)
