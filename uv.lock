@@ -4595,16 +4595,16 @@ wheels = [
 
 [[package]]
 name = "types-rasterio"
-version = "1.5.2.20261204"
+version = "1.5.2.20261217"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "affine" },
     { name = "click" },
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f8/4f/51658af7ecaa049a709b01eedd4690f9acc314ee330292263d81e175d246/types_rasterio-1.5.2.20261204.tar.gz", hash = "sha256:3b575b41ae0f5e687199dd685c5a4a72b78a7b6ecb53c4b0b315ebfb85a0701e", size = 28436, upload-time = "2026-12-04T02:38:38.908Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/47/de7f1b8e24969b22363b28aef0c6cceaab974a8cf8d68ec9864ee1e9cdf9/types_rasterio-1.5.2.20261217.tar.gz", hash = "sha256:9fc5c3de4a2642a7383788a4d01d28480f9da2caa0fb19fc604a47f1763e069e", size = 28410, upload-time = "2026-12-17T07:53:04.316Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/aa/4d079b495c3760fb69d54a900b85e063f7a7cb426ee7d4e940aa95746495/types_rasterio-1.5.2.20261204-py3-none-any.whl", hash = "sha256:8cf67e950e868ad24297776cd6fdad205a49f6a9e7f2acda1263de773c2c0fc4", size = 39334, upload-time = "2026-12-04T02:38:37.979Z" },
+    { url = "https://files.pythonhosted.org/packages/11/ee/4372b85abd321ac81639b22d0d4c1b0765b1d0d377b698d81c0c720a89d6/types_rasterio-1.5.2.20261217-py3-none-any.whl", hash = "sha256:b4f19dff7d67e5198caaac0fc8925542d0958d1f2c0320073e2fca2acce10ba1", size = 39111, upload-time = "2026-12-17T07:53:03.586Z" },
 ]
 
 [[package]]
