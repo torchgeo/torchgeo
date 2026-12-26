@@ -24,6 +24,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, TypeAlias, cast, overload
+from warnings import deprecated
 
 import numpy as np
 import pandas as pd
@@ -40,7 +41,6 @@ from shapely import Geometry, MultiPolygon, Polygon, box
 from torch import Tensor
 from torchvision.utils import draw_segmentation_masks
 from tqdm import tqdm
-from typing_extensions import deprecated
 
 from .errors import DependencyNotFoundError
 

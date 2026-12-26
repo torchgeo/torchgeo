@@ -4,8 +4,7 @@
 """Deprecated alias of torchgeo.trainers."""
 
 from typing import Any
-
-from typing_extensions import deprecated
+from warnings import deprecated
 
 from ..tasks import (
     BYOL,
