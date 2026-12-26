@@ -4400,7 +4400,7 @@ all = [
     { name = "ruff" },
     { name = "sphinx" },
     { name = "sphinx-github-changelog" },
-    { name = "tensorboard" },
+    { name = "tensorboard", marker = "python_full_version < '3.14'" },
     { name = "ty" },
     { name = "types-geopandas" },
     { name = "types-rasterio" },
@@ -4431,7 +4431,7 @@ tests = [
     { name = "pytest-cov" },
     { name = "pytest-socket" },
     { name = "pytest-xdist" },
-    { name = "tensorboard" },
+    { name = "tensorboard", marker = "python_full_version < '3.14'" },
 ]
 
 [package.metadata]
@@ -4489,7 +4489,7 @@ all = [
     { name = "ruff", specifier = ">=0.16" },
     { name = "sphinx", specifier = ">=8" },
     { name = "sphinx-github-changelog", specifier = ">=2" },
-    { name = "tensorboard", specifier = ">=2.9.1" },
+    { name = "tensorboard", marker = "python_full_version < '3.14'", specifier = ">=2.9.1" },
     { name = "ty", specifier = ">=1.4" },
     { name = "types-geopandas", specifier = ">=1.0" },
     { name = "types-rasterio", specifier = ">=1.5.1" },
@@ -4520,7 +4520,7 @@ tests = [
     { name = "pytest-cov", specifier = ">=4" },
     { name = "pytest-socket", specifier = ">=0.3.4" },
     { name = "pytest-xdist", specifier = ">=3.0.2" },
-    { name = "tensorboard", specifier = ">=2.9.1" },
+    { name = "tensorboard", marker = "python_full_version < '3.14'", specifier = ">=2.9.1" },
 ]
 
 [[package]]

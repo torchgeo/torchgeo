@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 import segmentation_models_pytorch as smp
-from einops import rearrange, repeat
+from einops import rearrange
 from torch import Tensor
 from torchvision.models._api import WeightsEnum
 

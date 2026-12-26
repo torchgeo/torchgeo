@@ -16,7 +16,7 @@ class TensorBoardCallback(Callback):
     .. versionadded:: 0.11
     """
 
-    def on_validation_batch_end(  # ty: ignore[invalid-method-override]
+    def on_validation_batch_end(  # ty: ignore[incompatible-method-override]
         self,
         trainer: Trainer,
         pl_module: LightningModule,
