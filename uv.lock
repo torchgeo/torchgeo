@@ -3968,14 +3968,14 @@ tests = [
 
 [package.metadata]
 requires-dist = [
-    { name = "einops", specifier = ">=0.3" },
-    { name = "geopandas", specifier = ">=1.0" },
+    { name = "einops", specifier = ">=0.7" },
+    { name = "geopandas", specifier = ">=1" },
     { name = "h5py", marker = "extra == 'datasets'", specifier = ">=3.12.1" },
     { name = "jsonargparse", extras = ["jsonnet", "signatures"], specifier = ">=4.39" },
     { name = "kornia", specifier = ">=0.8.2" },
     { name = "laspy", marker = "extra == 'datasets'", specifier = ">=2.5.3" },
     { name = "lightly", specifier = ">=1.5.11" },
-    { name = "lightning", specifier = ">=2.4,!=2.5.0,!=2.5.5,!=2.5.6" },
+    { name = "lightning", specifier = ">=2.5.2,!=2.5.5,!=2.5.6" },
     { name = "matplotlib", specifier = ">=3.9.2" },
     { name = "microsoft-aurora", marker = "extra == 'models'", specifier = ">=1.6" },
     { name = "netcdf4", marker = "extra == 'datasets'", specifier = ">=1.7.2" },
@@ -3994,12 +3994,12 @@ requires-dist = [
     { name = "shapely", specifier = ">=2.1" },
     { name = "timm", specifier = ">=1.0.3" },
     { name = "tokenizers", marker = "extra == 'datasets'", specifier = ">=0.20.2" },
-    { name = "torch", specifier = ">=2.6" },
+    { name = "torch", specifier = ">=2.7" },
     { name = "torchgeo", extras = ["datasets", "models"], marker = "extra == 'all'" },
     { name = "torchmetrics", extras = ["detection"], specifier = ">=1.5" },
-    { name = "torchvision", specifier = ">=0.21" },
+    { name = "torchvision", specifier = ">=0.22" },
     { name = "tqdm", specifier = ">=4.57" },
-    { name = "webdataset", marker = "extra == 'datasets'", specifier = ">=0.2.101" },
+    { name = "webdataset", marker = "extra == 'datasets'", specifier = ">=0.2.109" },
     { name = "xarray", extras = ["io"], marker = "python_full_version < '3.14' and extra == 'datasets'", specifier = ">=0.17" },
 ]
 provides-extras = ["datasets", "models", "all"]
@@ -4010,7 +4010,7 @@ all = [
     { name = "myst-parser", specifier = ">=5.1" },
     { name = "nbmake", specifier = ">=1.4.5" },
     { name = "nbsphinx", specifier = ">=0.8.5" },
-    { name = "packaging", specifier = ">=21" },
+    { name = "packaging", specifier = ">=22" },
     { name = "pandas-stubs", specifier = ">=3.0.3" },
     { name = "pydata-sphinx-theme", specifier = ">=0.18" },
     { name = "pytest", specifier = ">=8.2.1" },
@@ -4045,7 +4045,7 @@ style = [
 ]
 tests = [
     { name = "nbmake", specifier = ">=1.4.5" },
-    { name = "packaging", specifier = ">=21" },
+    { name = "packaging", specifier = ">=22" },
     { name = "pytest", specifier = ">=8.2.1" },
     { name = "pytest-cov", specifier = ">=4" },
     { name = "pytest-socket", specifier = ">=0.3.4" },
