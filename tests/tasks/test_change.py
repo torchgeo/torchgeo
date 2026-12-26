@@ -68,6 +68,7 @@ class TestChangeDetection:
             'levircdplus',
             'oscd',
             'oscd100',
+            'oscd100_ce',
             'oscd_multiclass',
             'oscd_multiclass_focal',
             'oscd_multiclass_jaccard',
