@@ -31,7 +31,7 @@ style = [
     "types-geopandas>=1.0",
     # types-rasterio 1.5.1+ needed to use affine type hints
     "types-rasterio>=1.5.1",
-    # requests 2.25+ required for urllib3 with Python 3.13 support
+    # requests 2.25+ required for urllib3 with Python 3.12+ support
     "types-requests>=2.25",
     # shapely 2.1+ required for shapely.transform
     "types-shapely>=2.1",
@@ -39,8 +39,8 @@ style = [
 tests = [
     # nbmake 1.4.5+ removes pkg_resources dependency
     "nbmake>=1.4.5",
-    # packaging 21+ required by sphinx
-    "packaging>=21",
+    # packaging 22+ required by some other dependency
+    "packaging>=22",
     # pytest 8.2.1+ required for Python 3.13 support
     "pytest>=8.2.1",
     # pytest-cov 4+ required for pytest 7.2+ compatibility
@@ -88,10 +88,10 @@ classifiers = [
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
-    # einops 0.3+ required for einops.repeat
-    "einops>=0.3",
-    # geopandas 1.0+ required to use pyogrio backend instead of Fiona (unmaintained)
-    "geopandas>=1.0",
+    # einops 0.7+ required by some other dependency
+    "einops>=0.7",
+    # geopandas 1+ required to use pyogrio backend instead of Fiona (unmaintained)
+    "geopandas>=1",
     # jsonargparse 4.39+ required to match lightning's own jsonargparse dependency
     "jsonargparse[jsonnet,signatures]>=4.39",
     # kornia 0.8.2+ required for fix to VideoSequential
@@ -99,12 +99,10 @@ dependencies = [
     "kornia>=0.8.2",
     # lightly 1.5.11+ required for numpy 2+ compatibility
     "lightly>=1.5.11",
-    # lightning 2.4+ required for fastapi and pydantic v2 support in lightning
-    # lightning 2.5.0 contains backwards-incompatible import changes
-    # https://github.com/Lightning-AI/pytorch-lightning/issues/20511
+    # lightning 2.5.2+ required by some other dependency
     # lightning 2.5.5-2.5.6 contain known bugs related to checkpoint loading
     # https://github.com/torchgeo/torchgeo/issues/2995
-    "lightning>=2.4,!=2.5.0,!=2.5.5,!=2.5.6",
+    "lightning>=2.5.2,!=2.5.5,!=2.5.6",
     # matplotlib 3.9.2+ required for Python 3.13 wheels
     "matplotlib>=3.9.2",
     # numpy 2.1+ required for Python 3.13 wheels
@@ -122,7 +120,7 @@ dependencies = [
     # rasterio 1.4.0-1.4.2 lack support for merging WarpedVRT objects
     # https://github.com/rasterio/rasterio/issues/3196
     "rasterio>=1.4.3",
-    # requests 2.25+ required for urllib3 with Python 3.13 support
+    # requests 2.25+ required for urllib3 with Python 3.12+ support
     "requests>=2.25",
     # segmentation-models-pytorch 0.5+ required for new UnetDecoder API
     "segmentation-models-pytorch>=0.5",
@@ -130,12 +128,12 @@ dependencies = [
     "shapely>=2.1",
     # timm 1.0.3+ required for forward_intermediates support for ViT
     "timm>=1.0.3",
-    # torch 2.6+ required for Python 3.13 wheels
-    "torch>=2.6",
+    # torch 2.7+ required by some other dependency
+    "torch>=2.7",
     # torchmetrics 1.5+ required for num_outputs parameter in MAE metric
     "torchmetrics[detection]>=1.5",
-    # torchvision 0.21+ required for Python 3.13 wheels
-    "torchvision>=0.21",
+    # torchvision 0.22+ required by some other dependency
+    "torchvision>=0.22",
     # tqdm 4.57+ required to match lightning's own tqdm dependency
     "tqdm>=4.57",
 ]
@@ -156,8 +154,8 @@ datasets = [
     "scipy>=1.14.1",
     # tokenizers 0.20.2+ required for Python 3.13 wheels
     "tokenizers>=0.20.2",
-    # webdataset 0.2.101+ required for security hardening
-    "webdataset>=0.2.101",
+    # webdataset 0.2.109+ required for security hardening
+    "webdataset>=0.2.109",
     # xarray 0.17+ required by rioxarray
     # h5py 3.15+ is incompatible with netcdf4 wheels; no h5py on Python 3.14+
     "xarray[io]>=0.17; python_version<'3.14'",
