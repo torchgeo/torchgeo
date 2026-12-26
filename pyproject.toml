@@ -85,6 +85,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: GIS",
 ]
@@ -292,3 +293,6 @@ error-on-warning = false
 
 [tool.uv.build-backend]
 module-root = ""
+
+[tool.uv.sources]
+kornia-rs = { git = "https://github.com/kornia/kornia-rs", rev = "4ada5a7554ffe4d373b39c611e55ddc47bcd3294", subdirectory = "kornia-py" }
