@@ -9,18 +9,20 @@ import pytest
 import segmentation_models_pytorch as smp
 import timm
 import torch
-from lightning.pytorch import Trainer
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 from pytest import MonkeyPatch
 from torch import Tensor, nn
 from torch.nn.modules import Module
 from torchvision.models._api import WeightsEnum
 
+from torchgeo.callbacks import TensorBoardCallback
 from torchgeo.datamodules import (
     MisconfigurationException,
     PASTISDataModule,
     SEN12MSDataModule,
 )
-from torchgeo.datasets import FLAIRHUB, RGBBandsMissingError
+from torchgeo.datasets import FLAIRHUB
 from torchgeo.main import main
 from torchgeo.models import ResNet18_Weights
 from torchgeo.tasks import SemanticSegmentation
@@ -39,14 +41,6 @@ class SegmentationTestModel(Module):
 
 def create_model(**kwargs: Any) -> Module:
     return SegmentationTestModel(**kwargs)
-
-
-def plot(*args: Any, **kwargs: Any) -> None:
-    return None
-
-
-def plot_missing_bands(*args: Any, **kwargs: Any) -> None:
-    raise RGBBandsMissingError()
 
 
 class TestSemanticSegmentation:
@@ -220,30 +214,29 @@ class TestSemanticSegmentation:
         with pytest.warns(DeprecationWarning, match=msg):
             trainer.validate(model=model, datamodule=datamodule)
 
-    def test_no_plot_method(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(SEN12MSDataModule, 'plot', plot)
-        datamodule = SEN12MSDataModule(
-            root='tests/data/sen12ms', batch_size=1, num_workers=0, checksum=False
-        )
-        model = SemanticSegmentation(backbone='resnet18', in_channels=15, num_classes=6)
-        trainer = Trainer(
-            accelerator='cpu',
-            fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
-            max_epochs=1,
-        )
-        trainer.validate(model=model, datamodule=datamodule)
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
 
-    def test_no_rgb(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(SEN12MSDataModule, 'plot', plot_missing_bands)
         datamodule = SEN12MSDataModule(
-            root='tests/data/sen12ms', batch_size=1, num_workers=0, checksum=False
+            root='tests/data/sen12ms', batch_size=1, checksum=False
         )
         model = SemanticSegmentation(backbone='resnet18', in_channels=15, num_classes=6)
         trainer = Trainer(
             accelerator='cpu',
+            callbacks=callback(),
             fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
+            logger=logger(tmp_path),
             max_epochs=1,
         )
         trainer.validate(model=model, datamodule=datamodule)

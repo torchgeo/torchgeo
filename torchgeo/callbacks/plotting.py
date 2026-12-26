@@ -38,7 +38,7 @@ class TensorBoardCallback(Callback):
         if batch_idx < 10:
             dm = trainer.datamodule
             aug = K.AugmentationSequential(
-                K.Denormalize(dm.mean, dm.std), data_keys=None
+                K.Denormalize(dm.mean, dm.std), data_keys=None, keepdim=True
             )
             outputs = aug(outputs)
             sample = unbind_samples(outputs)[0]
