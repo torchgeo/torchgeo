@@ -159,7 +159,9 @@ datasets = [
     # scipy 1.11.2+ required for Python 3.12 wheels
     "scipy>=1.11.2",
     # tokenizers 0.14+ required for Python 3.12 wheels
-    "tokenizers>=0.14",
+    # tokenizers.trainers has not yet been ported to the 1.0 API
+    # https://huggingface.co/docs/tokenizers/main/en/roadmap#building-and-training
+    "tokenizers>=0.14,<1",
     # webdataset 0.2.101+ required for security hardening
     "webdataset>=0.2.101",
     # xarray 0.17+ required by rioxarray
