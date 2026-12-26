@@ -8,19 +8,21 @@ from typing import Any
 import pytest
 import timm
 import torch
-from lightning.pytorch import Trainer
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 from pytest import MonkeyPatch
 from torch import nn
 from torch.nn.modules import Module
 from torchvision.models._api import WeightsEnum
 
+from torchgeo.callbacks import TensorBoardCallback
 from torchgeo.datamodules import (
     BigEarthNetDataModule,
     EuroSATDataModule,
     MisconfigurationException,
     QuakeSetDataModule,
 )
-from torchgeo.datasets import BigEarthNet, EuroSAT, QuakeSet, RGBBandsMissingError
+from torchgeo.datasets import BigEarthNet, EuroSAT, QuakeSet
 from torchgeo.main import main
 from torchgeo.models import ResNet18_Weights
 from torchgeo.tasks import Classification
@@ -60,14 +62,6 @@ class PredictMultilabelDataModule(BigEarthNetDataModule):
 
 def create_model(*args: Any, **kwargs: Any) -> Module:
     return ClassificationTestModel(**kwargs)
-
-
-def plot(*args: Any, **kwargs: Any) -> None:
-    return None
-
-
-def plot_missing_bands(*args: Any, **kwargs: Any) -> None:
-    raise RGBBandsMissingError()
 
 
 class TestClassification:
@@ -208,30 +202,27 @@ class TestClassification:
         task = Classification(num_classes=3)
         assert task.hparams['class_weights'] is None
 
-    def test_no_plot_method(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(EuroSATDataModule, 'plot', plot)
-        datamodule = EuroSATDataModule(
-            root='tests/data/eurosat', batch_size=1, num_workers=0
-        )
-        model = Classification(model='resnet18', in_channels=13, num_classes=10)
-        trainer = Trainer(
-            accelerator='cpu',
-            fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
-            max_epochs=1,
-        )
-        trainer.validate(model=model, datamodule=datamodule)
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
 
-    def test_no_rgb(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(EuroSATDataModule, 'plot', plot_missing_bands)
-        datamodule = EuroSATDataModule(
-            root='tests/data/eurosat', batch_size=1, num_workers=0
-        )
-        model = Classification(model='resnet18', in_channels=13, num_classes=10)
+        datamodule = EuroSATDataModule(root='tests/data/eurosat', batch_size=1)
+        model = Classification(model='resnet18', in_channels=13, num_classes=2)
         trainer = Trainer(
             accelerator='cpu',
+            callbacks=callback(),
             fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
+            logger=logger(tmp_path),
             max_epochs=1,
         )
         trainer.validate(model=model, datamodule=datamodule)
@@ -260,7 +251,7 @@ class TestClassification:
             model='resnet18',
             in_channels=13,
             task='multiclass',
-            num_classes=10,
+            num_classes=2,
             loss='ce',
         )
         trainer = Trainer(

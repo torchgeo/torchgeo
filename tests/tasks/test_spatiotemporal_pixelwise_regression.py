@@ -2,10 +2,13 @@
 # Licensed under the MIT License.
 
 import os
+from pathlib import Path
 
 import pytest
-from lightning.pytorch import Trainer
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 
+from torchgeo.callbacks import TensorBoardCallback
 from torchgeo.datamodules import (
     CopernicusBenchBiomassS3DataModule,
     MisconfigurationException,
@@ -60,3 +63,33 @@ class TestSpatioTemporalPixelwiseRegression:
 
         assert predictions is not None
         assert predictions[0].shape == (1, 1, 282, 282)  # ty: ignore[missing-union-attribute]
+
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
+
+        datamodule = CopernicusBenchBiomassS3DataModule(
+            root='tests/data/copernicus/l3_biomass_s3',
+            batch_size=1,
+            mode='time-series',
+            bands=('Oa08_radiance', 'Oa06_radiance', 'Oa04_radiance'),
+        )
+        model = SpatioTemporalPixelwiseRegression(hidden_dim=8, num_layers=1)
+        trainer = Trainer(
+            accelerator='cpu',
+            callbacks=callback(),
+            fast_dev_run=fast_dev_run,
+            logger=logger(tmp_path),
+            max_epochs=1,
+        )
+        trainer.validate(model=model, datamodule=datamodule)

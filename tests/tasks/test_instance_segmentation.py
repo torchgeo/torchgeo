@@ -2,15 +2,16 @@
 # Licensed under the MIT License.
 
 import os
-from typing import Any
+from pathlib import Path
 
 import pytest
 import torch
-from lightning.pytorch import Trainer
-from pytest import MonkeyPatch
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 
+from torchgeo.callbacks import TensorBoardCallback
 from torchgeo.datamodules import MisconfigurationException, VHR10DataModule
-from torchgeo.datasets import VHR10, RGBBandsMissingError
+from torchgeo.datasets import VHR10
 from torchgeo.main import main
 from torchgeo.tasks import InstanceSegmentation
 
@@ -21,14 +22,6 @@ pytest.importorskip('pycocotools')
 class PredictInstanceSegmentationDataModule(VHR10DataModule):
     def setup(self, stage: str) -> None:
         self.predict_dataset = VHR10(**self.kwargs)
-
-
-def plot(*args: Any, **kwargs: Any) -> None:
-    return None
-
-
-def plot_missing_bands(*args: Any, **kwargs: Any) -> None:
-    raise RGBBandsMissingError()
 
 
 class TestInstanceSegmentation:
@@ -69,30 +62,29 @@ class TestInstanceSegmentation:
         with pytest.raises(ValueError, match=match):
             InstanceSegmentation(backbone='invalid_backbone')
 
-    def test_no_plot_method(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(VHR10DataModule, 'plot', plot)
-        datamodule = VHR10DataModule(
-            root='tests/data/vhr10', batch_size=1, num_workers=0, checksum=False
-        )
-        model = InstanceSegmentation(in_channels=3, num_classes=11)
-        trainer = Trainer(
-            accelerator='cpu',
-            fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
-            max_epochs=1,
-        )
-        trainer.validate(model=model, datamodule=datamodule)
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
 
-    def test_no_rgb(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(VHR10DataModule, 'plot', plot_missing_bands)
         datamodule = VHR10DataModule(
-            root='tests/data/vhr10', batch_size=1, num_workers=0, checksum=False
+            root='tests/data/vhr10', batch_size=1, checksum=False
         )
-        model = InstanceSegmentation(in_channels=3, num_classes=11)
+        model = InstanceSegmentation(num_classes=11)
         trainer = Trainer(
             accelerator='cpu',
+            callbacks=callback(),
             fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
+            logger=logger(tmp_path),
             max_epochs=1,
         )
         trainer.validate(model=model, datamodule=datamodule)
