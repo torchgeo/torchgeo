@@ -4345,7 +4345,7 @@ requires-dist = [
     { name = "segmentation-models-pytorch", specifier = ">=0.5" },
     { name = "shapely", specifier = ">=2.1" },
     { name = "timm", specifier = ">=1.0.3" },
-    { name = "tokenizers", marker = "extra == 'datasets'", specifier = ">=0.14" },
+    { name = "tokenizers", marker = "extra == 'datasets'", specifier = ">=0.14,<1" },
     { name = "torch", specifier = ">=2.2" },
     { name = "torchgeo", extras = ["datasets", "models"], marker = "extra == 'all'" },
     { name = "torchmetrics", extras = ["detection"], specifier = ">=1.5" },
