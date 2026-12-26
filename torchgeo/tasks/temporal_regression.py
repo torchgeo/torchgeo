@@ -95,7 +95,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         metrics = getattr(self, f'{stage}_metrics')
         metrics(y_hat, y)
 
-        batch['prediction'] = y_hat
+        batch['prediction'] = einops.rearrange(y_hat, '(b t) c -> b t c', t=t)
 
         return loss, batch
 
