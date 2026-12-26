@@ -4366,7 +4366,7 @@ all = [
     { name = "packaging", specifier = ">=21" },
     { name = "pandas-stubs", specifier = ">=3.0.3" },
     { name = "pydata-sphinx-theme", specifier = ">=0.18" },
-    { name = "pytest", specifier = ">=7.3.2" },
+    { name = "pytest", specifier = ">=7.3.2,!=9.2.0" },
     { name = "pytest-cov", specifier = ">=4" },
     { name = "pytest-socket", specifier = ">=0.3.4" },
     { name = "pytest-xdist", specifier = ">=3.0.2" },
@@ -4399,7 +4399,7 @@ style = [
 tests = [
     { name = "nbmake", specifier = ">=1.4.5" },
     { name = "packaging", specifier = ">=21" },
-    { name = "pytest", specifier = ">=7.3.2" },
+    { name = "pytest", specifier = ">=7.3.2,!=9.2.0" },
     { name = "pytest-cov", specifier = ">=4" },
     { name = "pytest-socket", specifier = ">=0.3.4" },
     { name = "pytest-xdist", specifier = ">=3.0.2" },
