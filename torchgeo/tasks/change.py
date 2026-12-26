@@ -241,7 +241,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
             case 'binary' | 'multilabel':
                 batch['prediction'] = (y_hat.sigmoid() >= 0.5).long()
             case 'multiclass':
-                batch['prediction'] = y_hat.argmax(dim=1, keepdim=True)
+                batch['prediction'] = y_hat.argmax(dim=1)
 
         return loss, batch
 

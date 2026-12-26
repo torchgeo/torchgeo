@@ -37,9 +37,16 @@ class TensorBoardCallback(Callback):
         """
         if batch_idx < 10:
             dm = trainer.datamodule
-            aug = K.AugmentationSequential(
-                K.Denormalize(dm.mean, dm.std), data_keys=None, keepdim=True
-            )
+            if batch['image'].ndim == 5:
+                aug = K.AugmentationSequential(
+                    K.VideoSequential(K.Denormalize(dm.mean, dm.std)),
+                    data_keys=None,
+                    keepdim=True,
+                )
+            else:
+                aug = K.AugmentationSequential(
+                    K.Denormalize(dm.mean, dm.std), data_keys=None, keepdim=True
+                )
             outputs = aug(outputs)
             sample = unbind_samples(outputs)[0]
             sample = {k: v.to(device='cpu') for k, v in sample.items()}
