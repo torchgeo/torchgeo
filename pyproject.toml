@@ -42,7 +42,9 @@ tests = [
     # packaging 21+ required by sphinx
     "packaging>=21",
     # pytest 7.3.2+ required for Python 3.12 support
-    "pytest>=7.3.2",
+    # pytest 9.2.0 broke monkeypatching
+    # https://github.com/pytest-dev/pytest/pull/15403
+    "pytest>=7.3.2,!=9.2.0",
     # pytest-cov 4+ required for pytest 7.2+ compatibility
     "pytest-cov>=4",
     # pytest-socket 0.3.4+ required for wheels
@@ -99,6 +101,8 @@ dependencies = [
     # kornia 0.8.2+ required for fix to VideoSequential
     # https://github.com/kornia/kornia/pull/3330
     "kornia>=0.8.2",
+    # Can remove once kornia-rs has Python 3.15 wheels
+    "kornia-rs",
     # lightly 1.5.1+ required for lightly.models.modules.MAEDecoderTIMM
     "lightly>=1.5.1",
     # lightning 2.4+ required for fastapi and pydantic v2 support in lightning
@@ -161,7 +165,9 @@ datasets = [
     # scipy 1.11.2+ required for Python 3.12 wheels
     "scipy>=1.11.2",
     # tokenizers 0.14+ required for Python 3.12 wheels
-    "tokenizers>=0.14",
+    # tokenizers.trainers has not yet been ported to the 1.0 API
+    # https://huggingface.co/docs/tokenizers/main/en/roadmap#building-and-training
+    "tokenizers>=0.14,<1",
     # webdataset 0.2.101+ required for security hardening
     "webdataset>=0.2.101",
     # xarray 0.17+ required by rioxarray
