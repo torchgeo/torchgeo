@@ -148,7 +148,8 @@ dependencies = [
 [project.optional-dependencies]
 datasets = [
     # h5py 3.10+ required for Python 3.12 wheels
-    "h5py>=3.10",
+    # h5py does not yet have Python 3.15 wheels
+    "h5py>=3.10; python_version<'3.15'",
     # laspy 2.5.3+ required for wheels
     "laspy>=2.5.3",
     # netcdf4 1.6.5+ required for Python 3.12 wheels

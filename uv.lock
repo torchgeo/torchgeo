@@ -4843,7 +4843,7 @@ dependencies = [
 
 [package.optional-dependencies]
 all = [
-    { name = "h5py" },
+    { name = "h5py", marker = "python_full_version < '3.15'" },
     { name = "laspy" },
     { name = "microsoft-aurora" },
     { name = "netcdf4" },
@@ -4857,7 +4857,7 @@ all = [
     { name = "xarray", extra = ["io"], marker = "python_full_version < '3.14'" },
 ]
 datasets = [
-    { name = "h5py" },
+    { name = "h5py", marker = "python_full_version < '3.15'" },
     { name = "laspy" },
     { name = "netcdf4" },
     { name = "pandas", extra = ["parquet"] },
@@ -4927,7 +4927,7 @@ tests = [
 requires-dist = [
     { name = "einops", specifier = ">=0.3" },
     { name = "geopandas", specifier = ">=1.0" },
-    { name = "h5py", marker = "extra == 'datasets'", specifier = ">=3.10" },
+    { name = "h5py", marker = "extra == 'datasets'", specifier = ">=3.10", marker = "python_full_version < '3.15'" },
     { name = "jsonargparse", extras = ["jsonnet", "signatures"], specifier = ">=4.39" },
     { name = "kornia", specifier = ">=0.8.2" },
     { name = "laspy", marker = "extra == 'datasets'", specifier = ">=2.5.3" },
