@@ -4351,7 +4351,7 @@ requires-dist = [
     { name = "torchmetrics", extras = ["detection"], specifier = ">=1.5" },
     { name = "torchvision", specifier = ">=0.17" },
     { name = "tqdm", specifier = ">=4.57" },
-    { name = "typing-extensions", specifier = ">=4.8" },
+    { name = "typing-extensions", specifier = ">=4.13" },
     { name = "webdataset", marker = "extra == 'datasets'", specifier = ">=0.2.101" },
     { name = "xarray", extras = ["io"], marker = "python_full_version < '3.14' and extra == 'datasets'", specifier = ">=0.17" },
 ]

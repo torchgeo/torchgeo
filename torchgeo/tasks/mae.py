@@ -14,7 +14,7 @@ from torch import nn
 from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 from torchvision.models._api import WeightsEnum
 
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import get_weight
 from .base import BaseTask
 from .utils import load_state_dict
@@ -218,7 +218,7 @@ class MAE(BaseTask):
         return x_pred
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> torch.Tensor:
         """Compute the training loss and additional metrics.
 
@@ -284,14 +284,14 @@ class MAE(BaseTask):
         return loss
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """No-op, does nothing."""
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""

@@ -40,7 +40,7 @@ from shapely import Geometry, MultiPolygon, Polygon, box
 from torch import Tensor
 from torchvision.utils import draw_segmentation_masks
 from tqdm import tqdm
-from typing_extensions import deprecated
+from typing_extensions import TypedDict, deprecated
 
 from .errors import DependencyNotFoundError
 
@@ -64,18 +64,50 @@ GeoSlice: TypeAlias = (  # noqa: UP040
 #: and some can support a list of paths.
 Path: TypeAlias = str | os.PathLike[str]  # noqa: UP040
 
-#: Sample dictionary returned by a GeoDataset.
-#:
-#: Keys typically follow Kornia constants and include common keys like:
-#:
-#: * image: input image
-#: * mask: expected output semantic segmentation mask
-#: * label: expected output classification or regression label
-#: * bbox_xyxy: expected output bounding box in (x1, y1, x2, y2) format
-#: * prediction: predicted output
-#:
-#: Values are of type torch.Tensor.
-Sample: TypeAlias = dict[str, Tensor]  # noqa: UP040
+
+# Must satisfy Kornia conventions:
+# https://kornia.readthedocs.io/en/latest/augmentation.container.html
+# https://kornia.readthedocs.io/en/latest/get-started/conventions.html
+class Sample(TypedDict, total=False, extra_items=Tensor):
+    """A single sample returned by a Dataset."""
+
+    #: Input image
+    image: Tensor
+
+    #: Expected output segmentation mask
+    mask: Tensor
+
+    #: Expected output bounding box in (x1, y1, x2, y2) format
+    bbox_xyxy: Tensor
+
+    #: Expected output keypoints in (x, y) format
+    keypoints: Tensor
+
+    #: Expected output classification or regression label
+    label: Tensor
+
+
+class Batch(TypedDict, total=False, extra_items=Tensor):
+    """A mini-batch returned by a DataLoader."""
+
+    #: Input image
+    image: Tensor
+
+    #: Expected output segmentation mask
+    mask: Tensor
+    masks: list[Tensor]
+
+    #: Expected output bounding box in (x1, y1, x2, y2) format
+    bbox_xyxy: Tensor
+    bbox_xyxys: list[Tensor]
+
+    #: Expected output keypoints in (x, y) format
+    keypoints: Tensor
+    keypointss: list[Tensor]
+
+    #: Expected output classification or regression label
+    label: Tensor
+    labels: list[Tensor]
 
 
 @deprecated('Use torchgeo.datasets.utils.GeoSlice or shapely.Polygon instead')
@@ -671,7 +703,7 @@ def pad_across_batches(
     return collated
 
 
-def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
+def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Batch:
     """Stack a list of samples along a new axis.
 
     Useful for forming a mini-batch of samples to pass to
@@ -682,7 +714,7 @@ def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
         dim: dimension to insert
 
     Returns:
-        a single sample
+        a mini-batch
 
     .. versionadded:: 0.11
        The *dim* parameter.
@@ -690,13 +722,13 @@ def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
     .. versionadded:: 0.2
     """
     uncollated = _list_dict_to_dict_list(samples)
-    collated: Sample = {}
+    collated: Batch = {}
     for key, value in uncollated.items():
         collated[key] = torch.stack(value, dim)
     return collated
 
 
-def concat_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
+def concat_samples(samples: Iterable[Sample], dim: int = 0) -> Batch:
     """Concatenate a list of samples along an existing axis.
 
     Useful for joining samples in a :class:`torchgeo.datasets.IntersectionDataset`.
@@ -706,7 +738,7 @@ def concat_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
         dim: the dimension over which the tensors are concatenated
 
     Returns:
-        a single sample
+        a mini-batch
 
     .. versionadded:: 0.11
        The *dim* parameter.
@@ -720,7 +752,7 @@ def concat_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
     return collated
 
 
-def merge_samples(samples: Iterable[Sample]) -> Sample:
+def merge_samples(samples: Iterable[Sample]) -> Batch:
     """Merge a list of samples.
 
     Useful for joining samples in a :class:`torchgeo.datasets.UnionDataset`.
@@ -729,7 +761,7 @@ def merge_samples(samples: Iterable[Sample]) -> Sample:
         samples: list of samples
 
     Returns:
-        a single sample
+        a mini-batch
 
     .. versionadded:: 0.2
     """
@@ -745,7 +777,7 @@ def merge_samples(samples: Iterable[Sample]) -> Sample:
     return collated
 
 
-def unbind_samples(sample: Sample, dim: int = 0) -> list[Sample]:
+def unbind_samples(sample: Batch, dim: int = 0) -> list[Sample]:
     """Reverse of :func:`stack_samples`.
 
     Useful for turning a mini-batch of samples into a list of samples. These individual

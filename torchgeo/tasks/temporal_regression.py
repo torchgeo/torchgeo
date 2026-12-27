@@ -8,7 +8,7 @@ from typing import Any, Literal
 import einops
 from torch import Tensor, nn
 
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import LTAE
 from .base import BaseTask
 from .mixins import RegressionMixin
@@ -60,7 +60,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
                 linear = nn.Linear(ltae.n_neurons[-1], out)
                 self.model = nn.Sequential(ltae, linear)
 
-    def _shared_step(self, batch: Sample, batch_idx: int, stage: str) -> Tensor:
+    def _shared_step(self, batch: Batch, batch_idx: int, stage: str) -> Tensor:
         """Forward pass, loss computation, and metric update for all splits.
 
         Args:
@@ -96,7 +96,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         return loss
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss and additional metrics.
 
@@ -111,7 +111,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         return self._shared_step(batch, batch_idx, 'train')
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """Compute the validation loss and additional metrics.
 
@@ -122,7 +122,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         """
         self._shared_step(batch, batch_idx, 'val')
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test loss and additional metrics.
 
         Args:
@@ -133,7 +133,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         self._shared_step(batch, batch_idx, 'test')
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute predicted values.
 

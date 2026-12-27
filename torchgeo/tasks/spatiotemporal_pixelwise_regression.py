@@ -8,7 +8,7 @@ from typing import Any, Literal
 import torch
 from torch import Tensor
 
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import ConvLSTM
 from .base import BaseTask
 from .mixins import RegressionMixin
@@ -70,7 +70,7 @@ class SpatioTemporalPixelwiseRegression(RegressionMixin, BaseTask):
         """
         return self.model(x, **kwargs)
 
-    def _shared_step(self, batch: Sample, stage: str) -> Tensor:
+    def _shared_step(self, batch: Batch, stage: str) -> Tensor:
         """Compute the loss and metrics for a given stage."""
         x = batch['image']
         y = batch['mask'].to(torch.float)
@@ -93,23 +93,23 @@ class SpatioTemporalPixelwiseRegression(RegressionMixin, BaseTask):
         return loss
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss and additional metrics."""
         return self._shared_step(batch, 'train')
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """Compute the validation loss and additional metrics."""
         self._shared_step(batch, 'val')
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test loss and additional metrics."""
         self._shared_step(batch, 'test')
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the predicted regression values."""
         kwargs: dict[str, Tensor] = {}
