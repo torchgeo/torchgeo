@@ -18,7 +18,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ['3.12', '3.13', '3.14', '3.14t']
+        python-version: ['3.12', '3.13', '3.14', '3.14t', '3.15'] #, '3.15t']
     steps:
       - name: Clone repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +32,8 @@ jobs:
           cache-dependency-glob: |
             pyproject.toml
             uv.lock
+      - name: Install assembler # can remove once kornia-rs has 3.15 wheels
+        uses: ilammy/setup-nasm@72793074d3c8cdda771dba85f6deafe00623038b # v1.5.2
       - name: Install dependencies
         run: uv sync --locked --extra datasets --extra models --group tests
       - name: List installed dependencies
@@ -83,13 +85,15 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
           prune-cache: true
           activate-environment: true
           cache-dependency-glob: |
             pyproject.toml
             uv.lock
+      - name: Install assembler # can remove once kornia-rs has 3.15 wheels
+        uses: ilammy/setup-nasm@72793074d3c8cdda771dba85f6deafe00623038b # v1.5.2
       - name: Install dependencies
         run: uv sync --locked --group tests
       - name: List installed dependencies

@@ -42,7 +42,9 @@ tests = [
     # packaging 21+ required by sphinx
     "packaging>=21",
     # pytest 7.3.2+ required for Python 3.12 support
-    "pytest>=7.3.2",
+    # pytest 9.2.0 broke monkeypatching
+    # https://github.com/pytest-dev/pytest/pull/15403
+    "pytest>=7.3.2,!=9.2.0",
     # pytest-cov 4+ required for pytest 7.2+ compatibility
     "pytest-cov>=4",
     # pytest-socket 0.3.4+ required for wheels
@@ -85,6 +87,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: GIS",
 ]
@@ -147,7 +150,8 @@ dependencies = [
 [project.optional-dependencies]
 datasets = [
     # h5py 3.10+ required for Python 3.12 wheels
-    "h5py>=3.10",
+    # h5py does not yet have Python 3.15 wheels
+    "h5py>=3.10; python_version<'3.15'",
     # laspy 2.5.3+ required for wheels
     "laspy>=2.5.3",
     # netcdf4 1.6.5+ required for Python 3.12 wheels
@@ -159,7 +163,9 @@ datasets = [
     # scipy 1.11.2+ required for Python 3.12 wheels
     "scipy>=1.11.2",
     # tokenizers 0.14+ required for Python 3.12 wheels
-    "tokenizers>=0.14",
+    # tokenizers.trainers has not yet been ported to the 1.0 API
+    # https://huggingface.co/docs/tokenizers/main/en/roadmap#building-and-training
+    "tokenizers>=0.14,<1",
     # webdataset 0.2.101+ required for security hardening
     "webdataset>=0.2.101",
     # xarray 0.17+ required by rioxarray
@@ -290,5 +296,12 @@ exclude = ["tests/data"]
 [tool.ty.terminal]
 error-on-warning = false
 
+[tool.uv]
+# Can remove once kornia-rs has Python 3.15 wheels
+constraint-dependencies = ["kornia-rs"]
+
 [tool.uv.build-backend]
 module-root = ""
+
+[tool.uv.sources]
+kornia-rs = { git = "https://github.com/kornia/kornia-rs", rev = "4ada5a7554ffe4d373b39c611e55ddc47bcd3294", subdirectory = "kornia-py", marker = "python_version >= '3.15'" }
