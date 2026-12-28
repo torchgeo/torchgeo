@@ -48,9 +48,8 @@ class TestAirQuality:
         with pytest.raises(DatasetNotFoundError, match='Dataset not found'):
             AirQuality(tmp_path)
 
-    def test_already_downloaded(self) -> None:
-        root = os.path.join('tests', 'data', 'air_quality')
-        AirQuality(root)
+    def test_already_downloaded(self, dataset: AirQuality, tmp_path: Path) -> None:
+        AirQuality(tmp_path)
 
     @pytest.mark.parametrize('features', [None, GT])
     def test_plot(self, dataset: AirQuality, features: list[str] | None) -> None:
