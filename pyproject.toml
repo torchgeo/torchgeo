@@ -1,7 +1,7 @@
 [build-system]
 requires = [
     # uv-build 0.7+ required for bdist reorganization
-    "uv_build>=0.7,<0.14",
+    "uv_build>=0.7,<0.15",
 ]
 build-backend = "uv_build"
 
@@ -25,16 +25,16 @@ style = [
     "pandas-stubs>=3.0.3",
     # ruff 0.16+ required for 2026 style guide
     "ruff>=0.16",
-    # ty 0.0.100+ required for incompatible-mutable-override
-    "ty>=0.0.100",
+    # ty 1.4+ required for changes to torchmetrics type detection
+    "ty>=1.4",
     # geopandas 1.0+ required to use pyogrio backend instead of Fiona (unmaintained)
     "types-geopandas>=1.0",
     # types-rasterio 1.5.1+ needed to use affine type hints
     "types-rasterio>=1.5.1",
     # requests 2.25+ required for urllib3 with Python 3.12 support
     "types-requests>=2.25",
-    # shapely 2.0.2+ required for Python 3.12 wheels
-    "types-shapely>=2.0.2",
+    # shapely 2.1+ required for shapely.transform
+    "types-shapely>=2.1",
 ]
 tests = [
     # nbmake 1.4.5+ removes pkg_resources dependency
@@ -127,8 +127,8 @@ dependencies = [
     "requests>=2.25",
     # segmentation-models-pytorch 0.5+ required for new UnetDecoder API
     "segmentation-models-pytorch>=0.5",
-    # shapely 2.0.2+ required for Python 3.12 wheels
-    "shapely>=2.0.2",
+    # shapely 2.1+ required for shapely.transform
+    "shapely>=2.1",
     # timm 1.0.3+ required for forward_intermediates support for ViT
     "timm>=1.0.3",
     # torch 2.2+ required for Python 3.12 wheels

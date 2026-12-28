@@ -629,16 +629,27 @@ def pad_across_batches(
         device=images[0].device,
     )
 
+    padded_dates = None
+    if 'dates' in batch[0]:
+        dates = batch[0]['dates']
+        padded_dates = torch.zeros(
+            (len(batch), padding_length), dtype=dates.dtype, device=dates.device
+        )
+
     truncated = 0
     lengths: list[int] = []
     for i, img in enumerate(images):
         seq_len = img.size(0)
         if seq_len > padding_length:
             padded_images[i, :padding_length] = img[:padding_length]
+            if padded_dates is not None:
+                padded_dates[i, :padding_length] = batch[i]['dates'][:padding_length]
             truncated += 1
             lengths.append(padding_length)
         else:
             padded_images[i, :seq_len] = img
+            if padded_dates is not None:
+                padded_dates[i, :seq_len] = batch[i]['dates']
             lengths.append(seq_len)
 
     if truncated > 0:
@@ -648,6 +659,8 @@ def pad_across_batches(
     collated['length'] = torch.tensor(
         lengths, device=padded_images.device, dtype=torch.long
     )
+    if padded_dates is not None:
+        collated['dates'] = padded_dates
     if 'mask' in batch[0]:
         collated['mask'] = torch.stack([sample['mask'] for sample in batch])
     if 'bbox_xyxy' in batch[0]:
@@ -658,7 +671,7 @@ def pad_across_batches(
     return collated
 
 
-def stack_samples(samples: Iterable[Sample]) -> Sample:
+def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
     """Stack a list of samples along a new axis.
 
     Useful for forming a mini-batch of samples to pass to
@@ -666,36 +679,44 @@ def stack_samples(samples: Iterable[Sample]) -> Sample:
 
     Args:
         samples: list of samples
+        dim: dimension to insert
 
     Returns:
         a single sample
+
+    .. versionadded:: 0.11
+       The *dim* parameter.
 
     .. versionadded:: 0.2
     """
     uncollated = _list_dict_to_dict_list(samples)
     collated: Sample = {}
     for key, value in uncollated.items():
-        collated[key] = torch.stack(value)
+        collated[key] = torch.stack(value, dim)
     return collated
 
 
-def concat_samples(samples: Iterable[Sample]) -> Sample:
+def concat_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
     """Concatenate a list of samples along an existing axis.
 
     Useful for joining samples in a :class:`torchgeo.datasets.IntersectionDataset`.
 
     Args:
         samples: list of samples
+        dim: the dimension over which the tensors are concatenated
 
     Returns:
         a single sample
+
+    .. versionadded:: 0.11
+       The *dim* parameter.
 
     .. versionadded:: 0.2
     """
     uncollated = _list_dict_to_dict_list(samples)
     collated = {}
     for key, value in uncollated.items():
-        collated[key] = torch.cat(value)
+        collated[key] = torch.cat(value, dim)
     return collated
 
 
@@ -724,7 +745,7 @@ def merge_samples(samples: Iterable[Sample]) -> Sample:
     return collated
 
 
-def unbind_samples(sample: Sample) -> list[Sample]:
+def unbind_samples(sample: Sample, dim: int = 0) -> list[Sample]:
     """Reverse of :func:`stack_samples`.
 
     Useful for turning a mini-batch of samples into a list of samples. These individual
@@ -732,15 +753,19 @@ def unbind_samples(sample: Sample) -> list[Sample]:
 
     Args:
         sample: a mini-batch of samples
+        dim: dimension to remove
 
     Returns:
          list of samples
+
+    .. versionadded:: 0.11
+       The *dim* parameter.
 
     .. versionadded:: 0.2
     """
     uncollated = {}
     for key, values in sample.items():
-        uncollated[key] = torch.unbind(values)
+        uncollated[key] = torch.unbind(values, dim)
     return _dict_list_to_list_dict(uncollated)
 
 

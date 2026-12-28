@@ -16,7 +16,7 @@ repos:
     hooks:
       - id: ty
         name: ty check
-        entry: uv run --locked --extra datasets --extra models --extra style --extra tests ty check
+        entry: uv run --locked --extra datasets --extra models --group style --group tests ty check
         language: system
         pass_filenames: false
 

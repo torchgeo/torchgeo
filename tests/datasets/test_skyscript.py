@@ -34,7 +34,7 @@ class TestSkyScript:
 
     def test_tokenizer(self, dataset: SkyScript) -> None:
         tokenizer = tokenizers.Tokenizer(tokenizers.models.BPE())
-        dataset = SkyScript(dataset.root, tokenizer=tokenizer)
+        dataset = SkyScript(dataset.root, tokenizer=tokenizer)  # ty: ignore[invalid-argument-type]
         x = dataset[0]
         assert isinstance(x, dict)
         assert isinstance(x['image'], Tensor)

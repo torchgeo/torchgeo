@@ -15,7 +15,7 @@ from matplotlib.figure import Figure
 
 from .errors import DatasetNotFoundError
 from .geo import NonGeoDataset
-from .utils import Path, Sample
+from .utils import Path, Sample, download_url
 
 
 class AirQuality(NonGeoDataset):
@@ -50,6 +50,7 @@ class AirQuality(NonGeoDataset):
 
     url = 'https://archive.ics.uci.edu/static/public/360/data.csv'
     data_file_name = 'data.csv'
+    sha256 = '4c42e4729e876dfdecf3bfb0ed658f2bdfb2b3007da496440d303260a97733e5'
 
     def __init__(
         self,
@@ -60,6 +61,7 @@ class AirQuality(NonGeoDataset):
         input_features: Sequence[str] | None = None,
         target_features: Sequence[str] | None = None,
         download: bool = False,
+        checksum: bool = True,
     ) -> None:
         """Initialize a new Dataset instance.
 
@@ -72,16 +74,22 @@ class AirQuality(NonGeoDataset):
             target_features: List of target features to load
                 (uses all features by default).
             download: If True, download dataset and store it in the root directory.
+            checksum: If True, verify the checksum of the downloaded files (may be slow).
 
         Raises:
             DatasetNotFoundError: If dataset is not found and *download* is False.
+
+        .. versionadded:: 0.11
+            The *checksum* parameter.
         """
         self.root = pathlib.Path(root)
         self.download = download
+        self.checksum = checksum
         self.input_steps = input_steps
         self.target_steps = target_steps
         self.input_features = input_features
         self.target_features = target_features
+        self._verify()
         self._load_data()
 
     def __len__(self) -> int:
@@ -111,32 +119,50 @@ class AirQuality(NonGeoDataset):
             'target': torch.tensor(target.values, dtype=torch.float32),
         }
 
-    def _parse_datetime(self, data: pd.DataFrame) -> None:
+    def _parse_datetime(self, data: pd.DataFrame) -> pd.DataFrame:
         """Parse datetime columns into cyclical features.
 
         Args:
             data: Raw data.
+
+        Returns:
+            Preprocessed data.
         """
         if {'Date', 'Time'} <= set(data.columns):
             dt = pd.to_datetime(data['Date'] + ' ' + data['Time']).dt
-            doy = 2 * np.pi * dt.dayofyear / 365.25
+            doy = 2 * np.pi * dt.day_of_year / 365.25
             hod = 2 * np.pi * dt.hour / 24
             data['sin(DOY)'] = np.sin(doy)
             data['cos(DOY)'] = np.cos(doy)
             data['sin(HOD)'] = np.sin(hod)
             data['cos(HOD)'] = np.cos(hod)
 
-        data.drop(columns=['Date', 'Time'], inplace=True, errors='ignore')
+        data = data.drop(columns=['Date', 'Time'], errors='ignore')
+        return data
+
+    def _verify(self) -> None:
+        """Verify the integrity of the dataset."""
+        filepath = self.root / self.data_file_name
+        if filepath.is_file():
+            return
+
+        if not self.download:
+            raise DatasetNotFoundError(self)
+
+        self._download()
+
+    def _download(self) -> None:
+        """Download the dataset."""
+        download_url(
+            self.url,
+            self.root,
+            filename=self.data_file_name,
+            sha256=self.sha256 if self.checksum else None,
+        )
 
     def _load_data(self) -> None:
         """Load the dataset into a pandas dataframe."""
         filepath = self.root / self.data_file_name
-        if filepath.is_file():
-            pass
-        elif self.download:
-            filepath = self.url
-        else:
-            raise DatasetNotFoundError(self)
 
         # Load twice in case target_features is not a subset of input_features
         kwargs = {'na_values': -200}
@@ -144,8 +170,8 @@ class AirQuality(NonGeoDataset):
         self.target_data = pd.read_csv(filepath, usecols=self.target_features, **kwargs)  # ty: ignore[no-matching-overload]
 
         # Encode cyclic features
-        self._parse_datetime(self.input_data)
-        self._parse_datetime(self.target_data)
+        self.input_data = self._parse_datetime(self.input_data)
+        self.target_data = self._parse_datetime(self.target_data)
 
         # Interpolate missing values using linear interpolation
         self.input_data.interpolate(inplace=True)
@@ -193,8 +219,8 @@ class AirQuality(NonGeoDataset):
             len(sample['input']), len(sample['input']) + len(sample['target'])
         )
 
-        features = features or self.target_data.columns
-        n_features = len(features)
+        selected_features = features or self.target_data.columns
+        n_features = len(selected_features)
 
         ncols = math.ceil(math.sqrt(n_features))
         nrows = math.ceil(n_features / ncols)
@@ -205,25 +231,25 @@ class AirQuality(NonGeoDataset):
         axes = axes.ravel()
 
         # For each axis, feature...
-        for ax, feature in zip(axes, features):
+        for ax, feature in zip(axes, selected_features):
             if show_titles:
                 ax.set_title(feature)
 
             # Input data
             if feature in self.input_data:
                 idx = self.input_data.columns.get_loc(feature)
-                data = sample['input'][:, idx]
+                data = sample['input'][:, idx]  # ty: ignore[invalid-argument-type]
                 ax.plot(input_steps, data, label='Input', marker='o')
 
             # Target data
             if feature in self.target_data:
                 idx = self.target_data.columns.get_loc(feature)
-                data = sample['target'][:, idx]
+                data = sample['target'][:, idx]  # ty: ignore[invalid-argument-type]
                 ax.plot(target_steps, data, label='Target', marker='x')
 
                 # Predicted data
                 if 'prediction' in sample:
-                    data = sample['prediction'][:, idx]
+                    data = sample['prediction'][:, idx]  # ty: ignore[invalid-argument-type]
                     ax.plot(target_steps, data, label='Prediction', marker='^')
 
             ax.legend()
