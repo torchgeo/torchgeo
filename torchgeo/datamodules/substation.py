@@ -19,6 +19,9 @@ class SubstationDataModule(NonGeoDataModule):
     .. versionadded:: 0.7
     """
 
+    mean = torch.tensor(0)
+    std = torch.tensor(10000)
+
     def __init__(
         self,
         batch_size: int = 64,
@@ -43,6 +46,7 @@ class SubstationDataModule(NonGeoDataModule):
         self.val_split_pct = val_split_pct
         self.test_split_pct = test_split_pct
         self.train_aug = K.AugmentationSequential(
+            K.Normalize(mean=self.mean, std=self.std),
             K.Resize((size, size)),
             K.RandomHorizontalFlip(p=0.5),
             K.RandomVerticalFlip(p=0.5),
@@ -50,7 +54,10 @@ class SubstationDataModule(NonGeoDataModule):
             keepdim=True,
         )
         self.aug = K.AugmentationSequential(
-            K.Resize((size, size)), data_keys=None, keepdim=True
+            K.Normalize(mean=self.mean, std=self.std),
+            K.Resize((size, size)),
+            data_keys=None,
+            keepdim=True,
         )
 
     def setup(self, stage: str) -> None:
