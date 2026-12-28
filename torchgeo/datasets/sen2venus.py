@@ -6,7 +6,6 @@
 import csv
 import os
 from collections.abc import Callable, Sequence
-from pathlib import Path as FilePath
 from typing import ClassVar, Literal
 
 import matplotlib.pyplot as plt
@@ -46,6 +45,7 @@ class SEN2VENUS(NonGeoDataset):
     VENµS images use CC BY-NC 4.0, and the remaining files use CC BY 4.0.
 
     If you use this dataset in your research, please cite the following entries:
+
     * https://doi.org/10.5281/zenodo.14603764
     * https://doi.org/10.3390/data7070096
 
@@ -88,12 +88,13 @@ class SEN2VENUS(NonGeoDataset):
     }
     # get all region names from the checksum dictionary
     all_regions = tuple(md5s)
-    all_bands = ('B2', 'B3', 'B4', 'B8', 'B5', 'B6', 'B7', 'B8A')
-    # group them
     bands_by_resolution: ClassVar[dict[int, tuple[str, ...]]] = {
         10: ('B2', 'B3', 'B4', 'B8'),
         20: ('B5', 'B6', 'B7', 'B8A'),
     }
+    # bands with a 5 m VENuS reference
+    all_bands = bands_by_resolution[10] + bands_by_resolution[20]
+    # Sentinel2 SWIR bands, no VENuS reference for SWIR
     swir_bands = ('B11', 'B12')
 
     def __init__(
@@ -115,33 +116,33 @@ class SEN2VENUS(NonGeoDataset):
             regions: Regions to load, in the desired order.
             bands: Bands to load, in the desired channel order.
                 Defaults to all four bands for the selected resolution.
-            swir: Include the two SWIR bands at 20 m resolution.
+            swir: Include the SWIR bands B11 and B12 at 20 m resolution.
             transforms: Function applied to each sample.
             download: Download missing region archives if needed.
             checksum: Verify MD5 before extracting region archives.
+
+        Raises:
+            AssertionError: If *resolution*, *regions*, or *bands* are invalid.
+            DatasetNotFoundError: If dataset is not found and *download* is False.
         """
-        if resolution not in self.bands_by_resolution:
-            raise ValueError('resolution must be 10 or 20')
+        assert resolution in self.bands_by_resolution, 'resolution must be 10 or 20'
+        available_bands = self.bands_by_resolution[resolution]
 
         self.root = os.path.abspath(os.path.expanduser(root))
         self.resolution = resolution
-        self.regions = tuple(regions)
+        self.regions = regions
+        self.bands = available_bands if bands is None else bands
         self.swir = swir
         self.transforms = transforms
         self.download = download
         self.checksum = checksum
 
-        available_bands = self.bands_by_resolution[resolution]
-        if bands is None:
-            self.bands = available_bands
-        else:  # use the requested bands in the specified order
-            self.bands = tuple(bands)
-
-        # check if the selected regions and bands are valid
-        if not self.regions or not all(r in self.all_regions for r in self.regions):
-            raise ValueError('Select at least one valid region')
-        if not self.bands or not all(b in available_bands for b in self.bands):
-            raise ValueError('Select valid bands for the chosen resolution')
+        assert set(self.regions) <= set(self.all_regions), (
+            f'Invalid regions: {regions}, please choose from {self.all_regions}'
+        )
+        assert set(self.bands) <= set(available_bands), (
+            f'Invalid bands at {resolution} m: {bands}, please choose from {available_bands}'
+        )
 
         # column names in the official index.csv
         if resolution == 10:
@@ -169,11 +170,9 @@ class SEN2VENUS(NonGeoDataset):
             'image_hr': self._load_tiff(paths[1], self.band_indices),
         }
 
-        # read both swir bands (if requested)
         if self.swir:
-            sample['image_swir'] = self._load_tiff(paths[2], [1, 2])
+            sample['image_swir'] = self._load_tiff(paths[2], [1, 2])  # B11, B12
 
-        # apply transform if any
         if self.transforms is not None:
             sample = self.transforms(sample)
 
@@ -184,9 +183,8 @@ class SEN2VENUS(NonGeoDataset):
         with rasterio.open(path) as src:
             data = src.read(indices)  # only selected bands
 
-        image = (
-            array_to_tensor(data).float() / 10_000
-        )  # convert to float32 reflectance values without clipping
+        # convert to float32 reflectance values without clipping
+        image = array_to_tensor(data).float() / 10_000
         return image
 
     def __len__(self) -> int:
@@ -196,18 +194,13 @@ class SEN2VENUS(NonGeoDataset):
     def _verify(self) -> None:
         """Verify and prepare each region separately."""
         for region in self.regions:
-            try:
-                files = self._load_region(region)
-            except FileNotFoundError:
-                self._prepare_region(region)  # prepare missing files
-                files = self._load_region(region)  # and try again
+            if not os.path.exists(os.path.join(self.root, region, 'index.csv')):
+                self._prepare_region(region)
 
-            self.files.extend(
-                files
-            )  # add all samples from this region to the main list
+            self.files.extend(self._load_region(region))
 
     def _prepare_region(self, region: str) -> None:
-        """Download or extract a region if required files are missing."""
+        """Download the region archive if it is missing, and extract it."""
         # the path to the outer zip file
         filename = f'{region}.zip'
         archive = os.path.join(self.root, filename)
@@ -217,55 +210,37 @@ class SEN2VENUS(NonGeoDataset):
         if self.checksum:
             md5 = self.md5s[region]
 
-        # download the archive only if it is missing
-        if not os.path.isfile(archive):
+        if not os.path.exists(archive):
             if not self.download:
                 raise DatasetNotFoundError(self)
             download_url(self.url.format(region), self.root, filename=filename, md5=md5)
-
         # check the outer zip before extracting it
-        elif md5 is not None and not check_integrity(archive, md5):
+        elif not check_integrity(archive, md5):
             raise RuntimeError(f'Archive {archive} corrupted')
 
         extract_archive(archive, self.root)
 
     def _load_region(self, region: str) -> list[tuple[str, ...]]:
-        """Read paired image paths and check the required archives."""
+        """Read the paired image paths of a region from its index.csv."""
         directory = os.path.join(self.root, region)
-        index_path = os.path.join(directory, 'index.csv')
-        files = []
-        archives = set()  # set to avoid checking the same archive multiple times
-
         columns = [self.lr_column, self.hr_column]
-
         if self.swir:
             columns.append('b11b12_20m')
 
+        files = []
+        index_path = os.path.join(directory, 'index.csv')
+
         with open(index_path, newline='') as file:
-            reader = csv.DictReader(
-                file, delimiter='\t'
-            )  # index.csv tabs to separate columns
+            # index.csv uses tabs to separate columns
+            reader = csv.DictReader(file, delimiter='\t')
 
             for row in reader:  # each row contains paths to the paired images
                 paths = []
-
-                # get the archive name and save its full path
                 for column in columns:
                     entry = row[column]
-                    # split the entry into the zip name and the path inside it
-                    archive, member = entry.split('/', 1)
-                    archive_path = FilePath(directory, archive)
-                    archives.add(str(archive_path))
-                    # use forward slashes in the archive path
-                    # the exclamation mark separates the zip from its contents
-                    paths.append(f'zip://{archive_path.as_posix()}!{member}')
-
+                    # read tiffs directly from the zip using GDAL
+                    paths.append(f'/vsizip/{directory}/{entry}')
                 files.append(tuple(paths))
-
-        # check all required inner zip archives exist
-        for archive in archives:
-            if not os.path.isfile(archive):
-                raise FileNotFoundError(archive)
 
         return files
 
@@ -294,11 +269,10 @@ class SEN2VENUS(NonGeoDataset):
         n_images = len(keys)
         fig, axes = plt.subplots(1, n_images, figsize=(5 * n_images, 5))
 
-        for i in range(n_images):
-            key = keys[i]
+        for ax, key, title in zip(axes, keys, titles):
             image = sample[key].detach().cpu()
 
-            # show the first band in grayscale when:
+            # show only the first band of SWIR images and small band selections
             if key == 'image_swir' or len(self.bands) < 3:
                 image = image[0]
             else:
@@ -306,10 +280,10 @@ class SEN2VENUS(NonGeoDataset):
 
             # normalization, only for display
             image = quantile_normalization(image)
-            axes[i].imshow(image, cmap='gray')
-            axes[i].axis('off')
+            ax.imshow(image, cmap='gray')
+            ax.axis('off')
             if show_titles:
-                axes[i].set_title(titles[i])
+                ax.set_title(title)
 
         if suptitle is not None:
             fig.suptitle(suptitle)
