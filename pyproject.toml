@@ -101,8 +101,6 @@ dependencies = [
     # kornia 0.8.2+ required for fix to VideoSequential
     # https://github.com/kornia/kornia/pull/3330
     "kornia>=0.8.2",
-    # Can remove once kornia-rs has Python 3.15 wheels
-    "kornia-rs",
     # lightly 1.5.1+ required for lightly.models.modules.MAEDecoderTIMM
     "lightly>=1.5.1",
     # lightning 2.4+ required for fastapi and pydantic v2 support in lightning
@@ -297,6 +295,10 @@ exclude = ["tests/data"]
 
 [tool.ty.terminal]
 error-on-warning = false
+
+[tool.uv]
+# Can remove once kornia-rs has Python 3.15 wheels
+constraint-dependencies = ["kornia-rs"]
 
 [tool.uv.build-backend]
 module-root = ""

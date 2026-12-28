@@ -12,11 +12,17 @@ resolution-markers = [
     "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+
+[manifest]
+constraints = [
+    { name = "kornia-rs", marker = "python_full_version < '3.15'" },
+    { name = "kornia-rs", marker = "python_full_version >= '3.15'", git = "https://github.com/kornia/kornia-rs?subdirectory=kornia-py&rev=4ada5a7554ffe4d373b39c611e55ddc47bcd3294" },
 ]
 
 [[package]]
@@ -1883,10 +1889,10 @@ resolution-markers = [
     "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
@@ -4806,8 +4812,6 @@ dependencies = [
     { name = "geopandas" },
     { name = "jsonargparse", extra = ["jsonnet", "signatures"] },
     { name = "kornia" },
-    { name = "kornia-rs", version = "0.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
-    { name = "kornia-rs", version = "0.2.0", source = { git = "https://github.com/kornia/kornia-rs?subdirectory=kornia-py&rev=4ada5a7554ffe4d373b39c611e55ddc47bcd3294#4ada5a7554ffe4d373b39c611e55ddc47bcd3294" }, marker = "python_full_version >= '3.15'" },
     { name = "lightly" },
     { name = "lightning" },
     { name = "matplotlib" },
@@ -4917,8 +4921,6 @@ requires-dist = [
     { name = "h5py", marker = "python_full_version < '3.15' and extra == 'datasets'", specifier = ">=3.10" },
     { name = "jsonargparse", extras = ["jsonnet", "signatures"], specifier = ">=4.39" },
     { name = "kornia", specifier = ">=0.8.2" },
-    { name = "kornia-rs", marker = "python_full_version < '3.15'" },
-    { name = "kornia-rs", marker = "python_full_version >= '3.15'", git = "https://github.com/kornia/kornia-rs?subdirectory=kornia-py&rev=4ada5a7554ffe4d373b39c611e55ddc47bcd3294" },
     { name = "laspy", marker = "extra == 'datasets'", specifier = ">=2.5.3" },
     { name = "lightly", specifier = ">=1.5.1" },
     { name = "lightning", specifier = ">=2.4,!=2.5.0,!=2.5.5,!=2.5.6" },
