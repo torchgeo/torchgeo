@@ -277,7 +277,9 @@ class ObjectDetection(BaseTask):
 
         return batch
 
-    def test_step(self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(
+        self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0
+    ) -> None:
         """Compute the test metrics.
 
         Args:
