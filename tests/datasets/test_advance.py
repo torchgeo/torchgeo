@@ -12,7 +12,7 @@ from torch import nn
 
 from torchgeo.datasets import ADVANCE, DatasetNotFoundError
 
-pytest.importorskip('scipy', minversion='1.11.2')
+pytest.importorskip('scipy', minversion='1.14.1')
 
 
 class TestADVANCE:

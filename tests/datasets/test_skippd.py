@@ -16,7 +16,7 @@ from torch import nn
 
 from torchgeo.datasets import SKIPPD, DatasetNotFoundError
 
-pytest.importorskip('h5py', minversion='3.10')
+pytest.importorskip('h5py', minversion='3.12.1')
 
 
 class TestSKIPPD:

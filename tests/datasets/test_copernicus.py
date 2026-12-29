@@ -55,7 +55,7 @@ class TestCopernicusBench:
         dataset, directory, kwargs = request.param
 
         if dataset == 'lcz_s2':
-            pytest.importorskip('h5py', minversion='3.10')
+            pytest.importorskip('h5py', minversion='3.12.1')
 
         root = os.path.join('tests', 'data', 'copernicus', directory)
         transforms = nn.Identity()

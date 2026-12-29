@@ -55,7 +55,6 @@ class TestUnet:
 
     def test_export_transforms(self, weights: Unet_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)

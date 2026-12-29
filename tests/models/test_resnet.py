@@ -63,7 +63,6 @@ class TestResNet18:
 
     def test_export_transforms(self, weights: ResNet18_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -118,7 +117,6 @@ class TestResNet50:
 
     def test_export_transforms(self, weights: ResNet50_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -173,7 +171,6 @@ class TestResNet152:
 
     def test_export_transforms(self, weights: ResNet152_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)

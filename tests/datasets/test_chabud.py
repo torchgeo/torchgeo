@@ -13,7 +13,7 @@ from torch import nn
 
 from torchgeo.datasets import ChaBuD, DatasetNotFoundError
 
-pytest.importorskip('h5py', minversion='3.10')
+pytest.importorskip('h5py', minversion='3.12.1')
 
 
 class TestChaBuD:

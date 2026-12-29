@@ -71,7 +71,6 @@ class TestViTSmall16:
 
     def test_export_transforms(self, weights: ViTSmall16_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -126,7 +125,6 @@ class TestViTBase16:
 
     def test_export_transforms(self, weights: ViTBase16_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -182,7 +180,6 @@ class TestViTLarge16:
 
     def test_export_transforms(self, weights: ViTLarge16_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -238,7 +235,6 @@ class TestViTHuge14:
 
     def test_export_transforms(self, weights: ViTHuge14_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -296,7 +292,6 @@ class TestViTSmall14_DINOv2:
 
     def test_export_transforms(self, weights: ViTSmall14_DINOv2_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -352,7 +347,6 @@ class TestViTBase14_DINOv2:
 
     def test_export_transforms(self, weights: ViTBase14_DINOv2_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)

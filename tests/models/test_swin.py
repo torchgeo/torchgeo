@@ -61,7 +61,6 @@ class TestSwin_T:
 
     def test_export_transforms(self, weights: Swin_T_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -110,7 +109,6 @@ class TestSwin_S:
 
     def test_export_transforms(self, weights: Swin_S_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -168,7 +166,6 @@ class TestSwin_B:
 
     def test_export_transforms(self, weights: Swin_B_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -217,7 +214,6 @@ class TestSwin_V2_T:
 
     def test_export_transforms(self, weights: Swin_V2_T_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -266,7 +262,6 @@ class TestSwin_V2_B:
 
     def test_export_transforms(self, weights: Swin_V2_B_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = weights.meta['in_chans']
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)

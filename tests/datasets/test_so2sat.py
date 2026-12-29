@@ -12,7 +12,7 @@ from torch import nn
 
 from torchgeo.datasets import DatasetNotFoundError, RGBBandsMissingError, So2Sat
 
-pytest.importorskip('h5py', minversion='3.10')
+pytest.importorskip('h5py', minversion='3.12.1')
 
 
 class TestSo2Sat:
