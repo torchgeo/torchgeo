@@ -43,8 +43,9 @@ class TensorBoardCallback(Callback):
                 if outputs['image'].ndim == 5:
                     if 'mask' in outputs:
                         # VideoSequential only supports BTCHW images and BTHW masks
+                        t = outputs['image'].shape[1]
                         outputs['mask'] = einops.repeat(
-                            outputs['mask'], 'b h w -> b t h w', t=2
+                            outputs['mask'], 'b h w -> b t h w', t=t
                         )
 
                     aug = K.AugmentationSequential(
