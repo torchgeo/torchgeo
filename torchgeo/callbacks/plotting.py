@@ -3,6 +3,7 @@
 
 """Plot datasets via a logger."""
 
+import einops
 import kornia.augmentation as K
 from lightning.pytorch import Callback, LightningModule, Trainer
 
@@ -40,16 +41,26 @@ class TensorBoardCallback(Callback):
 
             if 'image' in outputs:
                 if outputs['image'].ndim == 5:
+                    if 'mask' in outputs:
+                        # VideoSequential only supports BTCHW images and BTHW masks
+                        outputs['mask'] = einops.repeat(
+                            outputs['mask'], 'b h w -> b t h w', t=2
+                        )
+
                     aug = K.AugmentationSequential(
                         K.VideoSequential(K.Denormalize(dm.mean, dm.std)),
                         data_keys=None,
                         keepdim=True,
                     )
+                    outputs = aug(outputs)
+
+                    if 'mask' in outputs:
+                        outputs['mask'] = outputs['mask'][:, 0]  # b t h w -> b h w
                 else:
                     aug = K.AugmentationSequential(
                         K.Denormalize(dm.mean, dm.std), data_keys=None, keepdim=True
                     )
-                outputs = aug(outputs)
+                    outputs = aug(outputs)
 
             sample = unbind_samples(outputs)[0]
             sample = {k: v.to(device='cpu') for k, v in sample.items()}
