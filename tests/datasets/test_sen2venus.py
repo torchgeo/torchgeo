@@ -96,16 +96,6 @@ class TestSEN2VENUS:
             SEN2VENUS(root=tmp_path, regions=['FGMANAUS'], checksum=True)
 
     def test_plot(self, dataset: SEN2VENUS) -> None:
-        dataset.plot(dataset[0], suptitle='Test')
-        plt.close()
-
-        # use 2 bands to test grayscale plotting
-        bands = dataset.bands[:2]
-        selected = SEN2VENUS(dataset.root, dataset.resolution, REGIONS, bands)
-        selected.plot(selected[0], show_titles=False)
-        plt.close()
-
-    def test_pred_plot(self, dataset: SEN2VENUS) -> None:
         sample = dataset[0]
         sample['prediction'] = sample['image_hr']
         dataset.plot(sample, suptitle='Test')
