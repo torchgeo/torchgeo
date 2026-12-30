@@ -22,7 +22,7 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
 
     def __init__(
         self,
-        model: Literal['convlstm'] | str = 'convlstm',
+        model: Literal['convlstm'] = 'convlstm',
         in_channels: int = 3,
         task: Literal['binary', 'multiclass', 'multilabel'] = 'multiclass',
         num_classes: int | None = None,
