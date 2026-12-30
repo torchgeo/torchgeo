@@ -3,7 +3,7 @@
 # Copyright (c) TorchGeo Contributors. All rights reserved.
 # Licensed under the MIT License.
 
-"""Generate synthetic SEN2VENUS test data."""
+"""Generate synthetic SEN2VENµS test data."""
 
 import hashlib
 from pathlib import Path
