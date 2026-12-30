@@ -21,7 +21,7 @@ class SpatioTemporalRegression(RegressionMixin, BaseTask):
 
     def __init__(
         self,
-        model: Literal['convlstm'] | str = 'convlstm',
+        model: Literal['convlstm'] = 'convlstm',
         in_channels: int = 3,
         labels: list[str] | None = None,
         num_outputs: int = 1,
