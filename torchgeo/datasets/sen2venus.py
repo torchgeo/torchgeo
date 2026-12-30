@@ -49,7 +49,7 @@ class SEN2VENUS(NonGeoDataset):
     * https://doi.org/10.5281/zenodo.14603764
     * https://doi.org/10.3390/data7070096
 
-    .. versionadded:: 0.11.0
+    .. versionadded:: 0.11
     """
 
     url = 'https://zenodo.org/records/14603764/files/{}.zip?download=1'
