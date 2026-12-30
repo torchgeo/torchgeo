@@ -70,9 +70,9 @@ class Substation(NonGeoDataset):
     directory = 'Substation'
     filename_images = 'image_stack.tar.gz'
     filename_masks = 'mask.tar.gz'
-    url_for_images = 'https://storage.googleapis.com/tz-ml-public/substation-over-10km2-csv-main-444e360fd2b6444b9018d509d0e4f36e/image_stack.tar.gz'
-    url_for_masks = 'https://storage.googleapis.com/tz-ml-public/substation-over-10km2-csv-main-444e360fd2b6444b9018d509d0e4f36e/mask.tar.gz'
-    md5_images = '948706609864d0283f74ee7015f9d032'
+    url_for_images = 'https://huggingface.co/datasets/rijuldah/SubstationDataset/resolve/main/image_stack.tar.gz'
+    url_for_masks = 'https://huggingface.co/datasets/rijuldah/SubstationDataset/resolve/main/mask.tar.gz'
+    md5_images = '305d0de8e553694590ec50018f14c87b'
     md5_masks = 'baa369ececdc2ff80e6ba2b4c7fe147c'
 
     def __init__(
