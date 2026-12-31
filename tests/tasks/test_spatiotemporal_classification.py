@@ -101,7 +101,7 @@ class TestSpatioTemporalClassificationTask:
             pytest.importorskip('tensorboard', minversion='2.9.1')
 
         datamodule = QuakeSetDataModule(root='tests/data/quakeset', batch_size=1)
-        model = SpatioTemporalClassification(in_channels=2, task='binary')
+        model = SpatioTemporalClassification(in_channels=2, task='binary', loss='bce')
         trainer = Trainer(
             accelerator='cpu',
             callbacks=callback(),
