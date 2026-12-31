@@ -18,7 +18,7 @@ from torchvision.models.detection.retinanet import RetinaNetHead
 from torchvision.models.detection.rpn import AnchorGenerator
 from torchvision.ops import MultiScaleRoIAlign, feature_pyramid_network, misc
 
-from ..datamodules.utils import DetectionSample
+from ..datasets.utils import Sample
 from .base import BaseTask
 from .utils import GeneralizedRCNNTransformNoOp
 
@@ -217,7 +217,7 @@ class ObjectDetection(BaseTask):
         self.test_metrics = metrics.clone(prefix='test_')
 
     def training_step(
-        self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss.
 
@@ -242,8 +242,8 @@ class ObjectDetection(BaseTask):
         return train_loss
 
     def validation_step(
-        self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0
-    ) -> DetectionSample:
+        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+    ) -> Sample:
         """Compute the validation metrics.
 
         Args:
@@ -277,9 +277,7 @@ class ObjectDetection(BaseTask):
 
         return batch
 
-    def test_step(
-        self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0
-    ) -> None:
+    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test metrics.
 
         Args:
@@ -303,7 +301,7 @@ class ObjectDetection(BaseTask):
         self.log_dict(metrics, batch_size=batch_size)
 
     def predict_step(
-        self, batch: DetectionSample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
     ) -> list[dict[str, Tensor]]:
         """Compute the predicted bounding boxes.
 
