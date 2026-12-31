@@ -11,6 +11,7 @@ from torch.utils.data import random_split
 from ..datasets import ReforesTree
 from ..samplers.utils import _to_tuple
 from .geo import NonGeoDataModule
+from .utils import collate_fn_detection
 
 
 class ReforesTreeDataModule(NonGeoDataModule):
@@ -48,6 +49,8 @@ class ReforesTreeDataModule(NonGeoDataModule):
         self.val_split_pct = val_split_pct
         self.test_split_pct = test_split_pct
         self.patch_size = _to_tuple(patch_size)
+
+        self.collate_fn = collate_fn_detection
 
         self.train_aug = K.AugmentationSequential(
             K.Normalize(self.mean, self.std),

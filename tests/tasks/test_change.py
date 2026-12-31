@@ -10,14 +10,16 @@ import pytest
 import segmentation_models_pytorch as smp
 import timm
 import torch
-from lightning.pytorch import Trainer
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 from pytest import MonkeyPatch
 from torch import nn
 from torch.nn.modules import Module
 from torchvision.models._api import WeightsEnum
 
+from torchgeo.callbacks import TensorBoardCallback
 from torchgeo.datamodules import MisconfigurationException, OSCDDataModule
-from torchgeo.datasets import OSCD, RGBBandsMissingError
+from torchgeo.datasets import OSCD
 from torchgeo.main import main
 from torchgeo.models import ResNet18_Weights
 from torchgeo.tasks import ChangeDetection
@@ -37,14 +39,6 @@ class ChangeDetectionTestModel(Module):
 
 def create_model(**kwargs: Any) -> Module:
     return ChangeDetectionTestModel(**kwargs)
-
-
-def plot(*args: Any, **kwargs: Any) -> None:
-    return None
-
-
-def plot_missing_bands(*args: Any, **kwargs: Any) -> None:
-    raise RGBBandsMissingError()
 
 
 class PredictChangeDetectionDataModule(OSCDDataModule):
@@ -290,38 +284,29 @@ class TestChangeDetection:
     def test_losses(self, loss_fn: Literal['bce', 'jaccard', 'focal', 'dice']) -> None:
         ChangeDetection(loss=loss_fn)
 
-    def test_no_plot_method(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(OSCDDataModule, 'plot', plot)
-        datamodule = OSCDDataModule(
-            root=os.path.join('tests', 'data', 'oscd'),
-            batch_size=2,
-            patch_size=32,
-            val_split_pct=0.5,
-            num_workers=0,
-        )
-        model = ChangeDetection(backbone='resnet18', in_channels=13, model='unet')
-        trainer = Trainer(
-            accelerator='cpu',
-            fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
-            max_epochs=1,
-        )
-        trainer.validate(model=model, datamodule=datamodule)
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
 
-    def test_no_rgb(self, monkeypatch: MonkeyPatch, fast_dev_run: bool) -> None:
-        monkeypatch.setattr(OSCDDataModule, 'plot', plot_missing_bands)
         datamodule = OSCDDataModule(
-            root=os.path.join('tests', 'data', 'oscd'),
-            batch_size=2,
-            patch_size=32,
-            val_split_pct=0.5,
-            num_workers=0,
+            root='tests/data/oscd', batch_size=1, val_split_pct=0.5
         )
-        model = ChangeDetection(backbone='resnet18', in_channels=13, model='unet')
+        model = ChangeDetection(backbone='resnet18', in_channels=13)
         trainer = Trainer(
             accelerator='cpu',
+            callbacks=callback(),
             fast_dev_run=fast_dev_run,
-            log_every_n_steps=1,
+            logger=logger(tmp_path),
             max_epochs=1,
         )
         trainer.validate(model=model, datamodule=datamodule)

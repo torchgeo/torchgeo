@@ -2,12 +2,16 @@
 # Licensed under the MIT License.
 
 import os
+from pathlib import Path
 from typing import Literal
 
 import pytest
 import torch
+from lightning.pytorch import Callback, Trainer
+from lightning.pytorch.loggers import TensorBoardLogger
 
-from torchgeo.datamodules import MisconfigurationException
+from torchgeo.callbacks import TensorBoardCallback
+from torchgeo.datamodules import MisconfigurationException, QuakeSetDataModule
 from torchgeo.main import main
 from torchgeo.tasks import SpatioTemporalClassification
 
@@ -81,3 +85,28 @@ class TestSpatioTemporalClassificationTask:
         assert probabilities.shape == (2, 1)
         assert torch.all(probabilities >= 0)
         assert torch.all(probabilities <= 1)
+
+    @pytest.mark.parametrize(
+        'callback,logger', [(TensorBoardCallback, TensorBoardLogger)]
+    )
+    def test_plotting(
+        self,
+        callback: type[Callback],
+        logger: type[TensorBoardLogger],
+        fast_dev_run: bool,
+        tmp_path: Path,
+    ) -> None:
+        # https://github.com/Lightning-AI/pytorch-lightning/blob/2.4.0/requirements/pytorch/loggers.info
+        if logger == TensorBoardLogger:
+            pytest.importorskip('tensorboard', minversion='2.9.1')
+
+        datamodule = QuakeSetDataModule(root='tests/data/quakeset', batch_size=1)
+        model = SpatioTemporalClassification(in_channels=2, task='binary', loss='bce')
+        trainer = Trainer(
+            accelerator='cpu',
+            callbacks=callback(),
+            fast_dev_run=fast_dev_run,
+            logger=logger(tmp_path),
+            max_epochs=1,
+        )
+        trainer.validate(model=model, datamodule=datamodule)
