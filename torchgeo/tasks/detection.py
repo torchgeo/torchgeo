@@ -269,8 +269,8 @@ class ObjectDetection(BaseTask):
 
         self.log_dict(metrics, batch_size=batch_size)
 
-        batch['bbox_xyxy'] = torch.stack(batch['bbox_xyxy'])
-        batch['label'] = torch.stack(batch['label'])
+        batch['bbox_xyxy'] = torch.stack(batch['bbox_xyxy'])  # ty: ignore[invalid-argument-type]
+        batch['label'] = torch.stack(batch['label'])  # ty: ignore[invalid-argument-type]
         batch['prediction_bbox_xyxy'] = torch.stack([b['boxes'] for b in y_hat])
         batch['prediction_label'] = torch.stack([b['labels'] for b in y_hat])
         batch['prediction_score'] = torch.stack([b['scores'] for b in y_hat])

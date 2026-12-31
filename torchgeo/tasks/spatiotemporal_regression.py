@@ -103,7 +103,7 @@ class SpatioTemporalRegression(RegressionMixin, BaseTask):
 
     def validation_step(
         self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
-    ) -> None:
+    ) -> Sample:
         """Compute the validation loss and additional metrics.
 
         Args:
