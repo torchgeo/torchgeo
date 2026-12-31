@@ -84,7 +84,7 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
             **self.kwargs,
         )
 
-    def _shared_step(self, batch: Any, stage: str) -> Tensor:
+    def _shared_step(self, batch: Any, stage: str) -> tuple[Tensor, Sample]:
         """Compute the loss and metrics for the given stage."""
         x = batch['image']
         y = batch['label']
@@ -100,7 +100,14 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
 
         loss: Tensor = self.criterion(y_hat, y)
         self.log(f'{stage}_loss', loss, batch_size=batch_size)
-        return loss
+
+        match self.hparams['task']:
+            case 'binary' | 'multilabel':
+                batch['prediction'] = (y_hat.sigmoid() >= 0.5).long()
+            case 'multiclass':
+                batch['prediction'] = y_hat.argmax(dim=1)
+
+        return loss, batch
 
     def training_step(
         self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
@@ -115,7 +122,7 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
         Returns:
             The loss tensor.
         """
-        return self._shared_step(batch, 'train')
+        return self._shared_step(batch, 'train')[0]
 
     def validation_step(
         self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
@@ -127,7 +134,7 @@ class SpatioTemporalClassification(ClassificationMixin, BaseTask):
             batch_idx: Integer displaying index of this batch.
             dataloader_idx: Index of the current dataloader.
         """
-        self._shared_step(batch, 'val')
+        return self._shared_step(batch, 'val')[1]
 
     def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test loss and additional metrics.
