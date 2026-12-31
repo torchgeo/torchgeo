@@ -296,12 +296,5 @@ exclude = ["tests/data"]
 [tool.ty.terminal]
 error-on-warning = false
 
-[tool.uv]
-# Can remove once kornia-rs has Python 3.15 wheels
-constraint-dependencies = ["kornia-rs"]
-
 [tool.uv.build-backend]
 module-root = ""
-
-[tool.uv.sources]
-kornia-rs = { git = "https://github.com/kornia/kornia-rs", rev = "4ada5a7554ffe4d373b39c611e55ddc47bcd3294", subdirectory = "kornia-py", marker = "python_version >= '3.15'" }
