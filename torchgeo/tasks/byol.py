@@ -387,12 +387,12 @@ class BYOL(BaseTask):
         """
         x = batch['image']
         batch_size = x.shape[0]
-        if x.ndim == 5:  # (B, 2, C, H, W)
-            x1 = x[:, 0]
-            x2 = x[:, 1]
-        else:  # (B, C, H, W)
+        if x.ndim == 4:  # (B, C, H, W)
             x1 = x
             x2 = x
+        else:  # (B, 2, C, H, W)
+            x1 = x[:, 0]
+            x2 = x[:, 1]
 
         with torch.no_grad():
             x1 = self.model.augment(x1)
