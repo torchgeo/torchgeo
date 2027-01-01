@@ -254,7 +254,7 @@ class SeasonalContrastS2(NonGeoDataset):
 
         indices = torch.tensor(rgb_indices)
         for i, image in enumerate(images):
-            image = sample['image'][indices]
+            image = image[indices]
             image = einops.rearrange(image, 'c h w -> h w c')
             image = quantile_normalization(image)
 
