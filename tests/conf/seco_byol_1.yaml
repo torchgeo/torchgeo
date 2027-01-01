@@ -1,7 +1,7 @@
 model:
   class_path: BYOL
   init_args:
-    in_channels: 3
+    in_channels: 12
     model: 'resnet18'
 data:
   class_path: SeasonalContrastS2DataModule

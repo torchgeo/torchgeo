@@ -36,7 +36,7 @@ class SSL4EOLDataModule(NonGeoDataModule):
                 K.Normalize(mean=self.mean, std=self.std), data_keys=None, keepdim=True
             )
         else:
-            self.video_aug = K.AugmentationSequential(
+            self.aug = K.AugmentationSequential(
                 K.VideoSequential(K.Normalize(mean=self.mean, std=self.std)),
                 data_keys=None,
                 keepdim=True,
@@ -79,7 +79,7 @@ class SSL4EOS12DataModule(NonGeoDataModule):
                 K.Normalize(mean=self.mean, std=self.std), data_keys=None, keepdim=True
             )
         else:
-            self.video_aug = K.AugmentationSequential(
+            self.aug = K.AugmentationSequential(
                 K.VideoSequential(K.Normalize(mean=self.mean, std=self.std)),
                 data_keys=None,
                 keepdim=True,
