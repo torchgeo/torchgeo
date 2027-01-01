@@ -131,7 +131,7 @@ class SeasonalContrastS2(NonGeoDataset):
 
         images = [self._load_patch(root, subdir) for subdir in subdirs]
 
-        sample = {'image': images[0] if self.seasons == 1 else torch.cat(images)}
+        sample = {'image': images[0] if self.seasons == 1 else torch.stack(images)}
 
         if self.transforms is not None:
             sample = self.transforms(sample)
