@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable
 from typing import ClassVar, Literal, TypedDict
 
+import einops
 import matplotlib.pyplot as plt
 import numpy as np
 import rasterio
@@ -361,7 +362,7 @@ class SSL4EOL(SSL4EO):
         """
         images = sample['image']
         if images.ndim == 3:
-            images = images.unsqueeze(0)
+            images = einops.rearrange(images, 'c h w -> 1 c h w')
 
         fig, axes = plt.subplots(
             ncols=images.shape[0], squeeze=False, figsize=(4 * images.shape[0], 4)
@@ -584,7 +585,7 @@ class SSL4EOS12(SSL4EO):
         subdirs = random.sample(subdirs, self.seasons)
         filename_regex = self.metadata[self.split]['filename_regex']
 
-        timesteps = []
+        images = []
         xs = []
         ys = []
         ts = []
@@ -613,13 +614,13 @@ class SSL4EOS12(SSL4EO):
                         miny, maxy = f.bounds.bottom, f.bounds.top
                         image = f.read(out_shape=(1, self.size, self.size))
                         bands.append(torch.from_numpy(image.astype(np.float32)))
-                timesteps.append(torch.cat(bands))
+                images.append(torch.cat(bands))
                 xs.append((minx + maxx) / 2)
                 ys.append((miny + maxy) / 2)
                 ts.append((mint.timestamp() + maxt.timestamp()) / 2)
 
         sample = {
-            'image': timesteps[0] if self.seasons == 1 else torch.stack(timesteps),
+            'image': images[0] if self.seasons == 1 else torch.stack(images),
             'x': torch.tensor(xs),
             'y': torch.tensor(ys),
             't': torch.tensor(ts),
@@ -705,7 +706,7 @@ class SSL4EOS12(SSL4EO):
         """
         images = sample['image']
         if images.ndim == 3:
-            images = images.unsqueeze(0)
+            images = einops.rearrange(images, 'c h w -> 1 c h w')
 
         nrows = 2 if self.split == 's1' else 1
         fig, axes = plt.subplots(
