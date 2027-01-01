@@ -2,7 +2,7 @@ model:
   class_path: MoCo
   init_args:
     model: 'resnet18'
-    in_channels: 3
+    in_channels: 12
     version: 2
     layers: 2
     hidden_dim: 10
@@ -18,3 +18,16 @@ data:
   dict_kwargs:
     root: 'tests/data/seco'
     seasons: 2
+    bands:
+      - B1
+      - B2
+      - B3
+      - B4
+      - B5
+      - B6
+      - B7
+      - B8
+      - B8A
+      - B9
+      - B11
+      - B12

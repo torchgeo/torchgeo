@@ -5,6 +5,7 @@
 
 from typing import Any
 
+import kornia.augmentation as K
 import torch
 
 from ..datasets import SSL4EOL, SSL4EOS12
@@ -29,6 +30,17 @@ class SSL4EOLDataModule(NonGeoDataModule):
                 :class:`~torchgeo.datasets.SSL4EOL`.
         """
         super().__init__(SSL4EOL, batch_size, num_workers, **kwargs)
+        seasons = kwargs.get('seasons', 1)
+        if seasons == 1:
+            self.aug = K.AugmentationSequential(
+                K.Normalize(mean=self.mean, std=self.std), data_keys=None, keepdim=True
+            )
+        else:
+            self.aug = K.AugmentationSequential(
+                K.VideoSequential(K.Normalize(mean=self.mean, std=self.std)),
+                data_keys=None,
+                keepdim=True,
+            )
 
     def setup(self, stage: str) -> None:
         """Set up datasets.
@@ -61,6 +73,17 @@ class SSL4EOS12DataModule(NonGeoDataModule):
                 :class:`~torchgeo.datasets.SSL4EOS12`.
         """
         super().__init__(SSL4EOS12, batch_size, num_workers, **kwargs)
+        seasons = kwargs.get('seasons', 1)
+        if seasons == 1:
+            self.aug = K.AugmentationSequential(
+                K.Normalize(mean=self.mean, std=self.std), data_keys=None, keepdim=True
+            )
+        else:
+            self.aug = K.AugmentationSequential(
+                K.VideoSequential(K.Normalize(mean=self.mean, std=self.std)),
+                data_keys=None,
+                keepdim=True,
+            )
 
     def setup(self, stage: str) -> None:
         """Set up datasets.

@@ -7,7 +7,6 @@ from typing import Any
 
 import kornia.augmentation as K
 import torch
-from einops import repeat
 
 from ..datasets import SeasonalContrastS2
 from .geo import NonGeoDataModule
@@ -43,18 +42,39 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
             _mean = torch.tensor([0.485, 0.456, 0.406])
             _std = torch.tensor([0.229, 0.224, 0.225])
 
-            _min = repeat(_min, 'c -> (t c)', t=seasons)
-            _max = repeat(_max, 'c -> (t c)', t=seasons)
-            _mean = repeat(_mean, 'c -> (t c)', t=seasons)
-            _std = repeat(_std, 'c -> (t c)', t=seasons)
-
-            self.aug = K.AugmentationSequential(
-                K.Normalize(mean=_min, std=_max - _min),
-                K.Normalize(mean=torch.tensor(0), std=1 / torch.tensor(255)),
-                K.Normalize(mean=_mean, std=_std),
-                data_keys=None,
-                keepdim=True,
-            )
+            if seasons == 1:
+                self.aug = K.AugmentationSequential(
+                    K.Normalize(mean=_min, std=_max - _min),
+                    K.Normalize(mean=torch.tensor(0), std=1 / torch.tensor(255)),
+                    K.Normalize(mean=_mean, std=_std),
+                    data_keys=None,
+                    keepdim=True,
+                )
+            else:
+                self.aug = K.AugmentationSequential(
+                    K.VideoSequential(
+                        K.Normalize(mean=_min, std=_max - _min),
+                        K.Normalize(mean=torch.tensor(0), std=1 / torch.tensor(255)),
+                        K.Normalize(mean=_mean, std=_std),
+                    ),
+                    data_keys=None,
+                    keepdim=True,
+                )
+        else:
+            if seasons == 1:
+                self.aug = K.AugmentationSequential(
+                    K.Normalize(mean=torch.tensor(0), std=torch.tensor(1)),
+                    data_keys=None,
+                    keepdim=True,
+                )
+            else:
+                self.aug = K.AugmentationSequential(
+                    K.VideoSequential(
+                        K.Normalize(mean=torch.tensor(0), std=torch.tensor(1))
+                    ),
+                    data_keys=None,
+                    keepdim=True,
+                )
 
     def setup(self, stage: str) -> None:
         """Set up datasets.

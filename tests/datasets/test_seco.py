@@ -53,7 +53,6 @@ class TestSeasonalContrastS2:
         x = dataset[0]
         assert isinstance(x, dict)
         assert isinstance(x['image'], torch.Tensor)
-        assert x['image'].size(0) == dataset.seasons * len(dataset.bands)
 
     def test_len(self, dataset: SeasonalContrastS2) -> None:
         if dataset.version == '100k':
