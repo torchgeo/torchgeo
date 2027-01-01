@@ -115,6 +115,7 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
         if seasons == 1:
             self.aug = K.AugmentationSequential(
                 K.Normalize(mean=q_min, std=q_max - q_min),
+                K.RandomResizedCrop(224, scale=(0.2, 1.0)),
                 K.Normalize(mean=mean, std=std),
                 data_keys=None,
                 keepdim=True,
@@ -123,6 +124,7 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
             self.aug = K.AugmentationSequential(
                 K.VideoSequential(
                     K.Normalize(mean=q_min, std=q_max - q_min),
+                    K.RandomResizedCrop(224, scale=(0.2, 1.0)),
                     K.Normalize(mean=mean, std=std),
                 ),
                 data_keys=None,
