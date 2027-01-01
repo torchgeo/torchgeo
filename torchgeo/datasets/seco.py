@@ -6,7 +6,7 @@
 import os
 import random
 from collections.abc import Callable, Sequence
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import einops
 import matplotlib.pyplot as plt
@@ -74,7 +74,7 @@ class SeasonalContrastS2(NonGeoDataset):
         self,
         root: Path = 'data',
         version: str = '100k',
-        seasons: int = 1,
+        seasons: Literal[1, 2, 3, 4, 5] = 1,
         bands: Sequence[str] = rgb_bands,
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
@@ -121,10 +121,7 @@ class SeasonalContrastS2(NonGeoDataset):
             index: index to return
 
         Returns:
-            sample with an "image" in SCxHxW format where S is the number of seasons
-
-        .. versionchanged:: 0.5
-           Image shape changed from 5xCxHxW to SCxHxW
+            image sample
         """
         root = os.path.join(
             self.root, self.metadata[self.version]['directory'], f'{index:06}'
@@ -134,7 +131,7 @@ class SeasonalContrastS2(NonGeoDataset):
 
         images = [self._load_patch(root, subdir) for subdir in subdirs]
 
-        sample = {'image': torch.cat(images)}
+        sample = {'image': images[0] if self.seasons == 1 else torch.cat(images)}
 
         if self.transforms is not None:
             sample = self.transforms(sample)
@@ -247,18 +244,22 @@ class SeasonalContrastS2(NonGeoDataset):
             else:
                 raise RGBBandsMissingError()
 
-        fig, axes = plt.subplots(ncols=self.seasons, figsize=(20, 4))
-        if self.seasons == 1:
-            axes = [axes]
+        images = sample['image']
+        if images.ndim == 3:
+            images = einops.rearrange(images, 'c h w -> 1 c h w')
+
+        fig, axes = plt.subplots(
+            ncols=images.shape[0], squeeze=False, figsize=(4 * images.shape[0], 4)
+        )
 
         indices = torch.tensor(rgb_indices)
-        for i in range(self.seasons):
-            image = sample['image'][indices + i * len(self.bands)]
+        for i, image in enumerate(images):
+            image = sample['image'][indices]
             image = einops.rearrange(image, 'c h w -> h w c')
             image = quantile_normalization(image)
 
-            axes[i].imshow(image)
-            axes[i].axis('off')
+            axes[0, i].imshow(image)
+            axes[0, i].axis('off')
 
         if suptitle is not None:
             plt.suptitle(suptitle)

@@ -365,7 +365,7 @@ class SSL4EOL(SSL4EO):
             images = einops.rearrange(images, 'c h w -> 1 c h w')
 
         fig, axes = plt.subplots(
-            ncols=images.shape[0], squeeze=False, figsize=(4 * images.shape[0], 4)
+            ncols=self.seasons, squeeze=False, figsize=(4 * self.seasons, 4)
         )
         rgb_bands = self.metadata[self.split]['rgb_bands']
 
@@ -711,9 +711,9 @@ class SSL4EOS12(SSL4EO):
         nrows = 2 if self.split == 's1' else 1
         fig, axes = plt.subplots(
             nrows=nrows,
-            ncols=images.shape[0],
+            ncols=self.seasons,
             squeeze=False,
-            figsize=(4 * images.shape[0], 4 * nrows),
+            figsize=(4 * self.seasons, 4 * nrows),
         )
 
         for i, image in enumerate(images):
