@@ -107,15 +107,15 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
         bands = kwargs.get('bands', SeasonalContrastS2.rgb_bands)
         seasons = kwargs.get('seasons', 1)
 
-        min_q = [QUANTILES['min_q'][b] for b in bands]
-        max_q = [QUANTILES['max_q'][b] for b in bands]
-        mean = [QUANTILES['mean'][b] for b in bands]
-        std = [QUANTILES['std'][b] for b in bands]
+        min_q = torch.tensor([QUANTILES['min_q'][b] for b in bands])
+        max_q = torch.tensor([QUANTILES['max_q'][b] for b in bands])
+        mean = torch.tensor([QUANTILES['mean'][b] for b in bands])
+        std = torch.tensor([QUANTILES['std'][b] for b in bands])
 
         if seasons == 1:
             self.aug = K.AugmentationSequential(
-                K.Normalize(mean=q_min, std=q_max - q_min),
-                K.RandomResizedCrop(224, scale=(0.2, 1.0)),
+                K.Normalize(mean=min_q, std=max_q - min_q),
+                K.RandomResizedCrop((224, 224), scale=(0.2, 1.0)),
                 K.Normalize(mean=mean, std=std),
                 data_keys=None,
                 keepdim=True,
@@ -123,8 +123,8 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
         else:
             self.aug = K.AugmentationSequential(
                 K.VideoSequential(
-                    K.Normalize(mean=q_min, std=q_max - q_min),
-                    K.RandomResizedCrop(224, scale=(0.2, 1.0)),
+                    K.Normalize(mean=min_q, std=max_q - min_q),
+                    K.RandomResizedCrop((224, 224), scale=(0.2, 1.0)),
                     K.Normalize(mean=mean, std=std),
                 ),
                 data_keys=None,
