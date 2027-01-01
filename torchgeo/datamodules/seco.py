@@ -60,6 +60,21 @@ class SeasonalContrastS2DataModule(NonGeoDataModule):
                     data_keys=None,
                     keepdim=True,
                 )
+        else:
+            if seasons == 1:
+                self.aug = K.AugmentationSequential(
+                    K.Normalize(mean=torch.tensor(0), std=torch.tensor(1)),
+                    data_keys=None,
+                    keepdim=True,
+                )
+            else:
+                self.aug = K.AugmentationSequential(
+                    K.VideoSequential(
+                        K.Normalize(mean=torch.tensor(0), std=torch.tensor(1))
+                    ),
+                    data_keys=None,
+                    keepdim=True,
+                )
 
     def setup(self, stage: str) -> None:
         """Set up datasets.
