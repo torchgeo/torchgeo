@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import timm
 import torchvision.transforms.v2 as T
-from torch import nn
+from torch import Tensor, nn
 from torchvision.models._api import Weights, WeightsEnum
 
 from .swin import (
@@ -157,6 +157,7 @@ _seco_transforms = nn.Sequential(
     T.Resize((256, 256)),
     T.CenterCrop(224),
     T.Normalize(mean=_min, std=_denom, inplace=True),
+    T.Lambda(lambda x: x.clamp(0, 1), Tensor),
     T.Normalize(mean=_mean, std=_std, inplace=True),
 )
 
