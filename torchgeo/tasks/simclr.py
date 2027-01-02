@@ -21,7 +21,7 @@ from torchvision.models._api import WeightsEnum
 
 import torchgeo.transforms as T
 
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import get_weight
 from . import utils
 from .base import BaseTask
@@ -220,7 +220,7 @@ class SimCLR(BaseTask):
         return z, h
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss and additional metrics.
 
@@ -264,17 +264,17 @@ class SimCLR(BaseTask):
         return loss
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """No-op, does nothing."""
         # TODO
         # v2: add distillation step
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""
 

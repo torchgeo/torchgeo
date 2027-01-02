@@ -16,7 +16,7 @@ from torchvision.models._api import WeightsEnum
 
 from ..datamodules import BaseDataModule
 from ..datasets import RGBBandsMissingError, unbind_samples
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import get_weight
 from . import utils
 from .base import BaseTask
@@ -121,7 +121,7 @@ class Classification(ClassificationMixin, BaseTask):
                 param.requires_grad = True
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss and additional metrics.
 
@@ -148,7 +148,7 @@ class Classification(ClassificationMixin, BaseTask):
         return loss
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """Compute the validation loss and additional metrics.
 
@@ -207,7 +207,7 @@ class Classification(ClassificationMixin, BaseTask):
                 )  # ty: ignore[not-callable]
                 plt.close()
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test loss and additional metrics.
 
         Args:
@@ -228,7 +228,7 @@ class Classification(ClassificationMixin, BaseTask):
         self.log('test_loss', loss, batch_size=batch_size)
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the predicted class probabilities.
 

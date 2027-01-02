@@ -17,7 +17,7 @@ from torchvision.models._api import WeightsEnum
 
 from ..datamodules import BaseDataModule
 from ..datasets import RGBBandsMissingError, unbind_samples
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import BTC, FCN, ChangeViT, FCSiamConc, FCSiamDiff, get_weight
 from . import utils
 from .base import BaseTask
@@ -203,7 +203,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
             for param in self.model.decoder.parameters():  # ty: ignore[missing-union-attribute]
                 param.requires_grad = False
 
-    def _shared_step(self, batch: Sample, batch_idx: int, stage: str) -> Tensor:
+    def _shared_step(self, batch: Batch, batch_idx: int, stage: str) -> Tensor:
         """Compute the loss and additional metrics for the given stage.
 
         Args:
@@ -283,7 +283,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
 
         return loss
 
-    def training_step(self, batch: Sample, batch_idx: int) -> Tensor:
+    def training_step(self, batch: Batch, batch_idx: int) -> Tensor:
         """Compute the training loss and additional metrics.
 
         Args:
@@ -296,7 +296,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
         loss = self._shared_step(batch, batch_idx, 'train')
         return loss
 
-    def validation_step(self, batch: Sample, batch_idx: int) -> None:
+    def validation_step(self, batch: Batch, batch_idx: int) -> None:
         """Compute the validation loss and additional metrics.
 
         Args:
@@ -305,7 +305,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
         """
         self._shared_step(batch, batch_idx, 'val')
 
-    def test_step(self, batch: Sample, batch_idx: int) -> None:
+    def test_step(self, batch: Batch, batch_idx: int) -> None:
         """Compute the test loss and additional metrics.
 
         Args:
@@ -315,7 +315,7 @@ class ChangeDetection(ClassificationMixin, BaseTask):
         self._shared_step(batch, batch_idx, 'test')
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the predicted class probabilities.
 

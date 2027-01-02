@@ -14,7 +14,7 @@ from kornia import augmentation as K
 from torch import Tensor, nn
 from torchvision.models._api import WeightsEnum
 
-from ..datasets.utils import Sample
+from ..datasets.utils import Batch
 from ..models import get_weight
 from . import utils
 from .base import BaseTask
@@ -373,7 +373,7 @@ class BYOL(BaseTask):
         )
 
     def training_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> Tensor:
         """Compute the training loss and additional metrics.
 
@@ -412,14 +412,14 @@ class BYOL(BaseTask):
         return loss
 
     def validation_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""
 
-    def test_step(self, batch: Sample, batch_idx: int, dataloader_idx: int = 0) -> None:
+    def test_step(self, batch: Batch, batch_idx: int, dataloader_idx: int = 0) -> None:
         """No-op, does nothing."""
 
     def predict_step(
-        self, batch: Sample, batch_idx: int, dataloader_idx: int = 0
+        self, batch: Batch, batch_idx: int, dataloader_idx: int = 0
     ) -> None:
         """No-op, does nothing."""
