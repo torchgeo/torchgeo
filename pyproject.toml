@@ -42,7 +42,9 @@ tests = [
     # packaging 21+ required by sphinx
     "packaging>=21",
     # pytest 7.3.2+ required for Python 3.12 support
-    "pytest>=7.3.2",
+    # pytest 9.2.0 broke monkeypatching
+    # https://github.com/pytest-dev/pytest/pull/15403
+    "pytest>=7.3.2,!=9.2.0",
     # pytest-cov 4+ required for pytest 7.2+ compatibility
     "pytest-cov>=4",
     # pytest-socket 0.3.4+ required for wheels
