@@ -4,11 +4,11 @@
 """xBD datamodule."""
 
 from typing import Any
+from warnings import deprecated
 
 import kornia.augmentation as K
 import torch
 from torch.utils.data import random_split
-from typing_extensions import deprecated
 
 from ..datasets import xBD
 from .geo import NonGeoDataModule

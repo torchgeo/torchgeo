@@ -10,7 +10,7 @@ from torchgeo.datasets.utils import Sample
 from torchgeo.transforms import LeeFilter
 from torchgeo.transforms.sar import lee_filter
 
-pytest.importorskip('scipy', minversion='1.11.2')
+pytest.importorskip('scipy', minversion='1.14.1')
 
 from scipy.ndimage import uniform_filter
 

@@ -14,7 +14,7 @@ from torch import nn
 from torchgeo.datasets import DatasetNotFoundError, DL4GAMAlps, RGBBandsMissingError
 
 pytest.importorskip('xarray', minversion='0.17')
-pytest.importorskip('netCDF4', minversion='1.6.5')
+pytest.importorskip('netCDF4', minversion='1.7.2')
 
 
 class TestDL4GAMAlps:

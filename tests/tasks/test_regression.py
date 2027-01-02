@@ -73,7 +73,7 @@ class TestRegression:
         self, monkeypatch: MonkeyPatch, name: str, fast_dev_run: bool
     ) -> None:
         if name in ['skippd', 'digital_typhoon_id', 'digital_typhoon_time']:
-            pytest.importorskip('h5py', minversion='3.10')
+            pytest.importorskip('h5py', minversion='3.12.1')
 
         config = os.path.join('tests', 'conf', name + '.yaml')
 

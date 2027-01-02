@@ -12,7 +12,7 @@ from torch import Tensor, nn
 
 from torchgeo.datasets import DatasetNotFoundError, SkyScript
 
-tokenizers = pytest.importorskip('tokenizers', minversion='0.14')
+tokenizers = pytest.importorskip('tokenizers', minversion='0.20.2')
 
 
 class TestSkyScript:

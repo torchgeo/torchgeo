@@ -7,6 +7,7 @@ import glob
 import os
 from collections.abc import Callable
 from typing import ClassVar, Literal
+from warnings import deprecated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,7 +15,6 @@ import torch
 from matplotlib.figure import Figure
 from PIL import Image
 from torch import Tensor
-from typing_extensions import deprecated
 
 from .errors import DatasetNotFoundError
 from .geo import NonGeoDataset

@@ -5,13 +5,13 @@
 
 import math
 from typing import overload
+from warnings import deprecated
 
 import numpy as np
 import torch
 from numpy.typing import NDArray
 from pandas import Timedelta
 from torch import Generator
-from typing_extensions import deprecated
 
 
 @overload

@@ -621,10 +621,10 @@ class TestXarrayDataset:
         transforms = nn.Identity()
         match request.param[0]:
             case 'hdf5':
-                pytest.importorskip('h5py', minversion='3.10')
+                pytest.importorskip('h5py', minversion='3.12.1')
                 ds = XarrayDataset(root, crs=request.param[1], transforms=transforms)
             case 'netcdf':
-                pytest.importorskip('netCDF4', minversion='1.6.5')
+                pytest.importorskip('netCDF4', minversion='1.7.2')
                 with pytest.warns(UserWarning, match='Unable to decode coordinates'):
                     ds = XarrayDataset(root, crs=request.param[1], res=3)
 
@@ -658,7 +658,7 @@ class TestXarrayDataset:
             XarrayDataset(tmp_path)
 
     def test_nodata(self) -> None:
-        pytest.importorskip('h5py', minversion='3.10')
+        pytest.importorskip('h5py', minversion='3.12.1')
         root = os.path.join('tests', 'data', 'hdf5')
 
         # Extend the query east of the data so part of the window is nodata.

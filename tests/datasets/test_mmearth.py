@@ -14,7 +14,7 @@ from torch import nn
 
 from torchgeo.datasets import DatasetNotFoundError, MMEarth
 
-pytest.importorskip('h5py', minversion='3.10')
+pytest.importorskip('h5py', minversion='3.12.1')
 
 data_dir_dict = {
     'MMEarth': os.path.join('tests', 'data', 'mmearth', 'data_1M_v001'),

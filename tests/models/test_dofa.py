@@ -107,7 +107,6 @@ class TestDOFABase16:
 
     def test_export_transforms(self, weights: DOFABase16_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = 4
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
@@ -150,7 +149,6 @@ class TestDOFALarge16:
 
     def test_export_transforms(self, weights: DOFALarge16_Weights) -> None:
         """Test that the transforms have no graph breaks."""
-        torch = pytest.importorskip('torch', minversion='2.6.0')
         torch.compiler.reset()
         c = 4
         inputs = (torch.randn(1, c, 32, 32, dtype=torch.float),)
