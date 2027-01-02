@@ -20,6 +20,7 @@ from .spatiotemporal_classification import SpatioTemporalClassification
 from .spatiotemporal_pixelwise_regression import SpatioTemporalPixelwiseRegression
 from .spatiotemporal_regression import SpatioTemporalRegression
 from .spatiotemporal_segmentation import SpatioTemporalSegmentation
+from .temporal_classification import TemporalClassification
 from .temporal_regression import TemporalRegression
 
 __all__ = (
@@ -42,5 +43,6 @@ __all__ = (
     'SpatioTemporalPixelwiseRegression',
     'SpatioTemporalRegression',
     'SpatioTemporalSegmentation',
+    'TemporalClassification',
     'TemporalRegression',
 )

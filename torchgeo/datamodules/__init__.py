@@ -14,6 +14,7 @@ from .chesapeake import ChesapeakeCVPRDataModule
 from .cloud_cover import CloudCoverDetectionDataModule
 from .copernicus import CopernicusBenchBiomassS3DataModule
 from .cowc import COWCCountingDataModule
+from .cropharvest import CropHarvestDataModule
 from .cyclone import TropicalCycloneDataModule
 from .deepglobelandcover import DeepGlobeLandCoverDataModule
 from .digital_typhoon import DigitalTyphoonDataModule
@@ -81,6 +82,7 @@ __all__ = (
     'ChesapeakeCVPRDataModule',
     'CloudCoverDetectionDataModule',
     'CopernicusBenchBiomassS3DataModule',
+    'CropHarvestDataModule',
     'DLRSDDataModule',
     'DLRSDMultilabelDataModule',
     'DeepGlobeLandCoverDataModule',
