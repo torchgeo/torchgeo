@@ -48,6 +48,12 @@ Supervised learning tasks have both inputs and labeled outputs.
      - :math:`\mathbb{N}^{H \times W}`
      - :ref:`ChangeDetection`
    * - :math:`\mathbb{R}^{T \times C \times H \times W}`
+     - :math:`\mathbb{N}` or :math:`\mathbb{N}^C`
+     - :ref:`SpatioTemporalClassification`
+   * - :math:`\mathbb{R}^{T \times C \times H \times W}`
+     - :math:`\mathbb{R}` or :math:`\mathbb{R}^C`
+     - :ref:`SpatioTemporalRegression`
+   * - :math:`\mathbb{R}^{T \times C \times H \times W}`
      - :math:`\mathbb{N}^{H \times W}`
      - :ref:`SpatioTemporalSegmentation`
    * - :math:`\mathbb{R}^{T \times C \times H \times W}`
