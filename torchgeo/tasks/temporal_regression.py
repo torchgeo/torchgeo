@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 import einops
 from torch import Tensor, nn
+from torchmetrics import R2Score
+from torchmetrics.wrappers import ClasswiseWrapper
 
 from ..datasets.utils import Sample
 from ..models import LTAE
@@ -18,6 +20,9 @@ class TemporalRegression(RegressionMixin, BaseTask):
     """Task for sequence-to-sequence temporal regression.
 
     .. versionadded:: 0.10
+
+    .. versionchanged:: 0.11
+       Added :class:`~torchmetrics.R2Score` metrics.
     """
 
     def __init__(
@@ -60,6 +65,37 @@ class TemporalRegression(RegressionMixin, BaseTask):
                 linear = nn.Linear(ltae.n_neurons[-1], out)
                 self.model = nn.Sequential(ltae, linear)
 
+    def configure_metrics(self) -> None:
+        r"""Initialize the performance metrics.
+
+        In addition to the metrics of :class:`~torchgeo.tasks.mixins.RegressionMixin`
+        (``MSE``, ``RMSE``, ``MAE``), includes:
+
+        * :class:`~torchmetrics.R2Score` (``R2``): coefficient of determination,
+          :math:`1 - \frac{SS_{res}}{SS_{tot}}`, averaged uniformly over all
+          outputs. If there are multiple outputs, per-output values are reported
+          as well (``R2_<label>``).
+        """
+        super().configure_metrics()
+
+        num_outputs = self.hparams['num_outputs']
+        labels = self.hparams['labels']
+
+        for metrics in [self.train_metrics, self.val_metrics, self.test_metrics]:
+            if num_outputs > 1:
+                metrics.add_metrics(
+                    {
+                        'R2': R2Score(multioutput='uniform_average'),
+                        'R2Classwise': ClasswiseWrapper(
+                            R2Score(multioutput='raw_values'),
+                            labels=labels,
+                            prefix='R2_',
+                        ),
+                    }
+                )
+            else:
+                metrics.add_metrics({'R2': R2Score()})
+
     def _shared_step(self, batch: Sample, batch_idx: int, stage: str) -> Tensor:
         """Forward pass, loss computation, and metric update for all splits.
 
@@ -91,7 +127,7 @@ class TemporalRegression(RegressionMixin, BaseTask):
         y_hat = einops.rearrange(y_hat, 'b t c -> (b t) c')
 
         metrics = getattr(self, f'{stage}_metrics')
-        metrics(y_hat, y)
+        metrics.update(y_hat, y)
 
         return loss
 

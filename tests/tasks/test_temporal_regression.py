@@ -4,6 +4,7 @@
 import os
 
 import pytest
+import torch
 from lightning.pytorch import Trainer
 
 from torchgeo.datamodules import AirQualityDataModule, MisconfigurationException
@@ -47,3 +48,17 @@ class TestTemporalRegression:
         datamodule.predict_dataset = AirQuality(root)
         trainer = Trainer(accelerator='cpu')
         trainer.predict(model=model, datamodule=datamodule)
+
+    def test_r2_metrics(self) -> None:
+        labels = ['a', 'b', 'c']
+        model = TemporalRegression(
+            in_channels=5, num_outputs=3, labels=labels, len_max_seq=3
+        )
+        y = torch.randn(16, 3)
+        y_hat = y + 0.1 * torch.randn(16, 3)
+        model.test_metrics.update(y_hat, y)
+        metrics = model.test_metrics.compute()
+
+        per_channel = torch.stack([metrics[f'test_R2_{label}'] for label in labels])
+        assert torch.allclose(metrics['test_R2'], per_channel.mean())
+        assert torch.all(per_channel > 0.5)
