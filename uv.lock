@@ -4587,7 +4587,7 @@ wheels = [
 
 [[package]]
 name = "types-geopandas"
-version = "1.2.0.20261204"
+version = "1.2.1.20261226"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
@@ -4595,9 +4595,9 @@ dependencies = [
     { name = "pyproj" },
     { name = "types-shapely" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8c/87/40fec1892376bf20bfd8e59c4db5a8b7c8244ff871ca12b5a2d34b002cd9/types_geopandas-1.2.0.20261204.tar.gz", hash = "sha256:087a6a6923dd95309409ae006473855218aae03d18d7860b40386474f09e37a9", size = 25458, upload-time = "2026-12-04T02:38:58.494Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/c7/f88467b256451a85b701d8dff23e54c7a5cf04a9e38e7f610ac7564a91a1/types_geopandas-1.2.1.20261226.tar.gz", hash = "sha256:498029b2b21cf355b790389f5e351e04dc5ffa2262199cbd240f49bf5041012a", size = 26030, upload-time = "2026-12-26T07:57:09.681Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/ad/6ff93eb7d27a7ff981abd74a7ef9b17f79ea7ac2315a1165d47c0855c012/types_geopandas-1.2.0.20261204-py3-none-any.whl", hash = "sha256:e3af50507cc4a95164427312da9f8413daf74be0f75d0655f96f30ee03fe7ef7", size = 32792, upload-time = "2026-12-04T02:38:57.553Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/d0/675fe25f05aab0092cc7f86b2a589747beea672b5bfce50020c69084fa39/types_geopandas-1.2.1.20261226-py3-none-any.whl", hash = "sha256:f30a61ddc3004f798278cf4e23fc623d894029790c4eaca248b53cb49e79f148", size = 33150, upload-time = "2026-12-26T07:57:08.977Z" },
 ]
 
 [[package]]
