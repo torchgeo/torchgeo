@@ -67,6 +67,7 @@ from .swin import (
     swin_v2_b,
     swin_v2_t,
 )
+from .tempcnn import TempCNN
 from .tessera import Tessera, Tessera_Weights, tessera
 from .tilenet import TileNet, TileNet_Weights, tilenet
 from .unet import Unet_Weights, unet
@@ -139,6 +140,7 @@ __all__ = (
     'Swin_T_Weights',
     'Swin_V2_B_Weights',
     'Swin_V2_T_Weights',
+    'TempCNN',
     'Tessera',
     'Tessera_Weights',
     'TileNet',
