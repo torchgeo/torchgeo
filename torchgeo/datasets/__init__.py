@@ -151,6 +151,7 @@ from .s2_100k import S2100k
 from .satlas import SatlasPretrain
 from .seasonet import SeasoNet
 from .seco import SeasonalContrastS2
+from .sen2venus import SEN2VENUS
 from .sen12ms import SEN12MS
 from .sentinel import Sentinel, Sentinel1, Sentinel2
 from .skippd import SKIPPD
@@ -227,6 +228,7 @@ __all__ = (
     'PASTIS100',
     'PRISMA',
     'RESISC45',
+    'SEN2VENUS',
     'SEN12MS',
     'SKIPPD',
     'SODAA',
