@@ -139,9 +139,9 @@ dependencies = [
     "torchvision>=0.17",
     # tqdm 4.57+ required to match lightning's own tqdm dependency
     "tqdm>=4.57",
-    # typing-extensions 4.8+ required by torch 2.2
-    # can be removed once Python 3.13 is minimum supported version
-    "typing-extensions>=4.8",
+    # typing-extensions 4.13+ required for TypedDict extra_items
+    # can be removed once Python 3.15 is minimum supported version
+    "typing-extensions>=4.13",
 ]
 
 [project.optional-dependencies]
