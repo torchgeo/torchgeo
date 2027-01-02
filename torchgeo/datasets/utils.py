@@ -40,7 +40,7 @@ from shapely import Geometry, MultiPolygon, Polygon, box
 from torch import Tensor
 from torchvision.utils import draw_segmentation_masks
 from tqdm import tqdm
-from typing_extensions import deprecated
+from typing_extensions import TypedDict, deprecated
 
 from .errors import DependencyNotFoundError
 
@@ -64,18 +64,36 @@ GeoSlice: TypeAlias = (  # noqa: UP040
 #: and some can support a list of paths.
 Path: TypeAlias = str | os.PathLike[str]  # noqa: UP040
 
-#: Sample dictionary returned by a GeoDataset.
-#:
-#: Keys typically follow Kornia constants and include common keys like:
-#:
-#: * image: input image
-#: * mask: expected output semantic segmentation mask
-#: * label: expected output classification or regression label
-#: * bbox_xyxy: expected output bounding box in (x1, y1, x2, y2) format
-#: * prediction: predicted output
-#:
-#: Values are of type torch.Tensor.
-Sample: TypeAlias = dict[str, Tensor]  # noqa: UP040
+
+# Must satisfy Kornia conventions:
+# https://kornia.readthedocs.io/en/latest/augmentation.container.html
+# https://kornia.readthedocs.io/en/latest/get-started/conventions.html
+class Sample(TypedDict, total=False, extra_items=Tensor):
+    """A single sample or mini-batch of samples returned by a Dataset or DataLoader."""
+
+    #: Input image.
+    image: Tensor
+
+    #: Expected output semantic segmentation mask.
+    mask: Tensor
+
+    #: Expected output classification or regression label.
+    label: Tensor
+
+    # Object detection and instance segmentation ground truth has a variable number of
+    # objects per image and therefore cannot be collated into a single Tensor.
+
+    #: Expected output object detection and instance segmentation labels.
+    labels: list[Tensor]
+
+    #: Expected output object detection bounding boxes in (x1, y1, x2, y2) format.
+    bbox_xyxy: list[Tensor]
+
+    #: Expected output instance segmentation masks.
+    masks: list[Tensor]
+
+    #: Expected output keypoint detection points in (x, y) format.
+    keypoints: list[Tensor]
 
 
 @deprecated('Use torchgeo.datasets.utils.GeoSlice or shapely.Polygon instead')
@@ -692,7 +710,10 @@ def stack_samples(samples: Iterable[Sample], dim: int = 0) -> Sample:
     uncollated = _list_dict_to_dict_list(samples)
     collated: Sample = {}
     for key, value in uncollated.items():
-        collated[key] = torch.stack(value, dim)
+        if isinstance(value, Tensor):
+            collated[key] = torch.stack(value, dim)
+        else:
+            collated[key] = value
     return collated
 
 
@@ -733,10 +754,10 @@ def merge_samples(samples: Iterable[Sample]) -> Sample:
 
     .. versionadded:: 0.2
     """
-    collated = {}
+    collated: Sample = {}
     for sample in samples:
         for key, value in sample.items():
-            if key in collated:
+            if key in collated and isinstance(value, Tensor):
                 # Take the maximum so that nodata values (zeros) get replaced
                 # by data values whenever possible
                 collated[key] = torch.maximum(collated[key], value)
@@ -765,7 +786,10 @@ def unbind_samples(sample: Sample, dim: int = 0) -> list[Sample]:
     """
     uncollated = {}
     for key, values in sample.items():
-        uncollated[key] = torch.unbind(values, dim)
+        if isinstance(values, Tensor):
+            uncollated[key] = torch.unbind(values, dim)
+        else:
+            uncollated[key] = values
     return _dict_list_to_list_dict(uncollated)
 
 
