@@ -24,6 +24,9 @@ Supervised learning tasks have both inputs and labeled outputs.
      - Output
      - Task
    * - :math:`\mathbb{R}^{T \times C}`
+     - :math:`\mathbb{N}` or :math:`\mathbb{N}^C`
+     - :ref:`TemporalClassification`
+   * - :math:`\mathbb{R}^{T \times C}`
      - :math:`\mathbb{R}^{T \times C}`
      - :ref:`TemporalRegression`
    * - :math:`\mathbb{R}^{C \times H \times W}`
