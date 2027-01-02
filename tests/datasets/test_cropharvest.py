@@ -8,6 +8,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pytest
 import torch
+from _pytest.fixtures import SubRequest
 from pytest import MonkeyPatch
 from torch import nn
 
@@ -17,8 +18,10 @@ pytest.importorskip('h5py', minversion='3.10')
 
 
 class TestCropHarvest:
-    @pytest.fixture
-    def dataset(self, monkeypatch: MonkeyPatch, tmp_path: Path) -> CropHarvest:
+    @pytest.fixture(params=['binary', 'multiclass'])
+    def dataset(
+        self, monkeypatch: MonkeyPatch, tmp_path: Path, request: SubRequest
+    ) -> CropHarvest:
         monkeypatch.setitem(
             CropHarvest.file_dict['features'],
             'url',
@@ -32,8 +35,9 @@ class TestCropHarvest:
 
         root = tmp_path
         transforms = nn.Identity()
+        task = request.param
 
-        dataset = CropHarvest(root, transforms, download=True)
+        dataset = CropHarvest(root, transforms, download=True, task=task)
         return dataset
 
     def test_getitem(self, dataset: CropHarvest) -> None:

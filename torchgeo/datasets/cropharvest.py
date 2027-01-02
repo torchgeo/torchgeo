@@ -7,7 +7,7 @@ import glob
 import json
 import os
 from collections.abc import Callable
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,12 +24,12 @@ from .utils import Path, Sample, download_url, extract_archive, lazy_import
 class CropHarvest(NonGeoDataset):
     """CropHarvest dataset.
 
-    `CropHarvest <https://github.com/nasaharvest/cropharvest>`__ is a
+    `CropHarvest <https://github.com/nasaharvest/cropharvest>`__ is a cropland and
     crop classification dataset.
 
     Dataset features:
 
-    * single pixel time series with crop-type labels
+    * single pixel time series with cropland and crop-type labels
     * 18 bands per image over 12 months
 
     Dataset format:
@@ -38,8 +38,8 @@ class CropHarvest(NonGeoDataset):
 
     Dataset properties:
 
-    1. is_crop - whether or not a single pixel contains cropland
-    2. classification_label - optional field identifying a specific crop type
+    1. is_crop - whether or not a single pixel contains cropland (binary)
+    2. label - optional field identifying a specific crop type (multiclass)
     3. dataset - source dataset for the imagery
     4. lat - latitude
     5. lon - longitude
@@ -101,6 +101,7 @@ class CropHarvest(NonGeoDataset):
         transforms: Callable[[Sample], Sample] | None = None,
         download: bool = False,
         checksum: bool = True,
+        task: Literal['binary', 'multiclass'] = 'multiclass',
     ) -> None:
         """Initialize a new CropHarvest dataset instance.
 
@@ -110,10 +111,15 @@ class CropHarvest(NonGeoDataset):
                 entry and returns a transformed version
             download: if True, download dataset and store it in the root directory
             checksum: if True, check the MD5 of the downloaded files (may be slow)
+            task: if 'binary', perform cropland mapping using *is_crop*.
+                If 'multiclass', perform croptype mapping using *classification_label*.
 
         Raises:
             DatasetNotFoundError: If dataset is not found and *download* is False.
             DependencyNotFoundError: If h5py is not installed.
+
+        .. versionadded:: 0.11
+           The *task* parameter.
         """
         lazy_import('h5py')
 
@@ -121,6 +127,7 @@ class CropHarvest(NonGeoDataset):
         self.transforms = transforms
         self.checksum = checksum
         self.download = download
+        self.task = task
 
         self._verify()
 
@@ -143,7 +150,11 @@ class CropHarvest(NonGeoDataset):
         data = self._load_array(files['chip'])
 
         label = self._load_label(files['index'], files['dataset'])
-        sample = {'array': data, 'label': label}
+        sample = {
+            'array': data,  # deprecated
+            'input': data,
+            'label': label,
+        }
 
         if self.transforms is not None:
             sample = self.transforms(sample)
@@ -214,14 +225,14 @@ class CropHarvest(NonGeoDataset):
             return tensor
 
     def _load_label(self, idx: str, dataset: str) -> Tensor:
-        """Load the crop-type label for a single pixel time series.
+        """Load the cropland or crop-type label for a single pixel time series.
 
         Args:
             idx: sample index in labels.geojson
             dataset: dataset name to query labels.geojson
 
         Returns:
-            the crop-type label
+            the cropland or crop-type label
         """
         index = int(idx)
         row = self.labels[
@@ -229,13 +240,18 @@ class CropHarvest(NonGeoDataset):
             & (self.labels['properties.dataset'] == dataset)
         ]
         properties = row.to_dict(orient='records')[0]
-        label = 'None'
-        if isinstance(properties['properties.label'], str):
-            label = properties['properties.label']
-        elif properties['properties.is_crop'] == 1:
-            label = 'Other'
 
-        return torch.tensor(np.where(np.array(self.classes) == label)[0][0])
+        match self.task:
+            case 'binary':
+                return torch.tensor(properties['properties.is_crop'])
+            case 'multiclass':
+                name = 'None'
+                if isinstance(properties['properties.label'], str):
+                    name = properties['properties.label']
+                elif properties['properties.is_crop'] == 1:
+                    name = 'Other'
+
+                return torch.tensor(np.where(np.array(self.classes) == name)[0][0])
 
     def _verify(self) -> None:
         """Verify the integrity of the dataset."""
@@ -310,7 +326,12 @@ class CropHarvest(NonGeoDataset):
         rgb = np.array(sample['array'])[:, bands] / 3000
         axs.imshow(rgb[None, ...])
         if show_titles:
-            axs.set_title(f'Crop type: {self.classes[int(sample["label"].item())]}')
+            match self.task:
+                case 'binary':
+                    title = f'is_crop: {sample["label"].item()}'
+                case 'multiclass':
+                    title = f'label: {self.classes[int(sample["label"].item())]}'
+            axs.set_title(title)
         axs.set_xticks(np.arange(12))
         axs.set_xticklabels(np.arange(12) + 1)
         axs.set_yticks([])
